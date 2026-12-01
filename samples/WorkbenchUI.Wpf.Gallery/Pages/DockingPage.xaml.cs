@@ -12,7 +12,7 @@ public partial class DockingPage : UserControl
         ThemeExample.Xaml = """
             <avalondock:DockingManager x:Name="DockManager">
                 <avalondock:DockingManager.Theme>
-                    <dock:WorkbenchDockTheme />
+                    <wb:WorkbenchDockTheme />
                 </avalondock:DockingManager.Theme>
                 <avalondock:LayoutRoot>
                     <avalondock:LayoutPanel Orientation="Horizontal">

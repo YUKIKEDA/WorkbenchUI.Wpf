@@ -95,12 +95,17 @@ public partial class ChartsPage : UserControl
         catch (OperationCanceledException)
         {
         }
-
-        if (_solveCts == cts)
+        finally
         {
-            SolveButton.IsEnabled = true;
-            StopButton.IsEnabled = false;
-            SolveStatus.Text = converged ? "Converged" : "Stopped";
+            if (ReferenceEquals(_solveCts, cts))
+            {
+                _solveCts = null;
+                SolveButton.IsEnabled = true;
+                StopButton.IsEnabled = false;
+                SolveStatus.Text = converged ? "Converged" : "Stopped";
+            }
+
+            cts.Dispose();
         }
     }
 

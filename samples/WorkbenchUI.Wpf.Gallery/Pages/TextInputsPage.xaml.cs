@@ -25,7 +25,7 @@ public partial class TextInputsPage : UserControl
         InitializeComponent();
         DataContext = new ValidationDemoModel();
 
-        PartsList.ItemsSource = Parts;
+        PartsList.ItemsSource = Parts.ToArray();
         _partsView = CollectionViewSource.GetDefaultView(PartsList.ItemsSource);
         _searchChangedHandler = (_, _) => ApplyFilter();
 
@@ -92,6 +92,8 @@ public partial class TextInputsPage : UserControl
                 .RemoveValueChanged(PartsSearch, _searchChangedHandler);
             _searchHooked = false;
         }
+
+        _partsView.Filter = null;
     }
 
     private void ApplyFilter()

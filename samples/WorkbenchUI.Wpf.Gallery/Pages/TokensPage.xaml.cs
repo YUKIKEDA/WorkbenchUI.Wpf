@@ -265,7 +265,10 @@ public partial class TokensPage : UserControl
         foreach (var name in new[] { "XS", "S", "M", "L" })
         {
             var key = $"Wb.Spacing.{name}";
-            var size = (double)FindResource(key);
+            if (TryFindResource(key) is not double size)
+            {
+                continue;
+            }
 
             var bar = new Border { Width = size * 10, Height = 12, CornerRadius = new CornerRadius(2) };
             bar.SetResourceReference(Border.BackgroundProperty, "Wb.Brush.Accent.Default");

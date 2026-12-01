@@ -24,13 +24,14 @@
             <!-- Global Control Search (Column 1) -->
             <Grid Grid.Column="1"
                   VerticalAlignment="Center"
-                  WindowChrome.IsHitTestVisibleInChrome="True">
+                  WindowChrome.IsHitTestVisibleInChrome="True"
+                  PreviewKeyDown="GlobalSearchBox_PreviewKeyDown">
                 <wb:SearchBox x:Name="GlobalSearchBox"
                               Width="320"
                               Height="24"
                               Placeholder="Search controls... (Ctrl+K)"
                               SearchDelay="0:0:0"
-                              PreviewKeyDown="GlobalSearchBox_PreviewKeyDown" />
+                              GotKeyboardFocus="GlobalSearchBox_GotKeyboardFocus" />
 
                 <Popup x:Name="SearchResultsPopup"
                        PlacementTarget="{Binding ElementName=GlobalSearchBox}"
@@ -137,7 +138,8 @@
                        HorizontalOffset="-120"
                        VerticalOffset="4"
                        StaysOpen="False"
-                       AllowsTransparency="True">
+                       AllowsTransparency="True"
+                       Closed="AccentPopup_Closed">
                     <Border Width="220"
                             Background="{DynamicResource Wb.Brush.Surface.Elevated}"
                             BorderBrush="{DynamicResource Wb.Brush.Border.Strong}"

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Windows;
 using System.Windows.Documents;
 using System.Windows.Media;
@@ -17,6 +18,9 @@ public enum CodeLanguage
 /// </summary>
 public static class CodeSyntaxHighlighter
 {
+    private static readonly Typeface CodeTypeface = new("Cascadia Mono, Consolas");
+    private const double CodeFontSize = 12.0;
+
     private sealed record Palette(
         Brush Plain,
         Brush Comment,
@@ -141,12 +145,13 @@ public static class CodeSyntaxHighlighter
     public static FlowDocument Highlight(string code, CodeLanguage language, WorkbenchThemeVariant theme)
     {
         var normalized = NormalizeCode(code);
+        var pageWidth = MeasureCodeWidth(normalized);
         var document = new FlowDocument
         {
             PagePadding = new Thickness(0),
-            PageWidth = 2600,
+            PageWidth = pageWidth,
             FontFamily = new FontFamily("Cascadia Mono, Consolas"),
-            FontSize = 12,
+            FontSize = CodeFontSize,
             LineHeight = 18,
         };
 
@@ -171,6 +176,40 @@ public static class CodeSyntaxHighlighter
         return document;
     }
 
+    private static double MeasureCodeWidth(string normalized)
+    {
+        if (string.IsNullOrEmpty(normalized))
+        {
+            return 120.0;
+        }
+
+        var longestLine = string.Empty;
+        foreach (var rawLine in normalized.Split('\n'))
+        {
+            var expanded = rawLine.Contains('\t') ? rawLine.Replace("\t", "    ", StringComparison.Ordinal) : rawLine;
+            if (expanded.Length > longestLine.Length)
+            {
+                longestLine = expanded;
+            }
+        }
+
+        if (longestLine.Length == 0)
+        {
+            return 120.0;
+        }
+
+        var formatted = new FormattedText(
+            longestLine,
+            CultureInfo.InvariantCulture,
+            FlowDirection.LeftToRight,
+            CodeTypeface,
+            CodeFontSize,
+            Brushes.Black,
+            1.0);
+
+        return Math.Max(120.0, Math.Ceiling(formatted.WidthIncludingTrailingWhitespace) + 28.0);
+    }
+
     private static void TokenizeXaml(string text, Palette p, Paragraph paragraph)
     {
         var i = 0;
@@ -193,7 +232,6 @@ public static class CodeSyntaxHighlighter
                 Emit(paragraph, tagPrefix, p.Punctuation);
                 i += tagPrefix.Length;
 
-                // Element name
                 var nameStart = i;
                 while (i < len && !char.IsWhiteSpace(text[i]) && text[i] is not '>' and not '/')
                 {
@@ -205,7 +243,6 @@ public static class CodeSyntaxHighlighter
                     Emit(paragraph, text[nameStart..i], p.KeywordOrTag);
                 }
 
-                // Attributes until '>' or '/>'
                 while (i < len)
                 {
                     if (char.IsWhiteSpace(text[i]))
@@ -314,14 +351,56 @@ public static class CodeSyntaxHighlighter
                 continue;
             }
 
-            // Verbatim / interpolated string or regular string
-            if (text.AsSpan(i).StartsWith("@\"", StringComparison.Ordinal) ||
-                text.AsSpan(i).StartsWith("$\"", StringComparison.Ordinal) ||
-                text[i] == '"')
+            // Raw string literals ("""...""" with 3+ quotes)
+            if (i + 2 < len && text[i] == '"' && text[i + 1] == '"' && text[i + 2] == '"')
             {
-                var isVerbatim = text[i] == '@';
                 var start = i;
-                i += text[i] == '"' ? 1 : 2;
+                var qCount = 0;
+                while (i < len && text[i] == '"')
+                {
+                    qCount++;
+                    i++;
+                }
+
+                while (i < len)
+                {
+                    if (text[i] == '"')
+                    {
+                        var run = 0;
+                        while (i + run < len && text[i + run] == '"')
+                        {
+                            run++;
+                        }
+
+                        if (run >= qCount)
+                        {
+                            i += qCount;
+                            break;
+                        }
+
+                        i += run;
+                        continue;
+                    }
+
+                    i++;
+                }
+
+                Emit(paragraph, text[start..i], p.String);
+                continue;
+            }
+
+            // Verbatim / interpolated / combined (@$"...", $@"...", @"...", $"...", "...") strings
+            var span = text.AsSpan(i);
+            var prefixLen = span.StartsWith("@$\"", StringComparison.Ordinal) || span.StartsWith("$@\"", StringComparison.Ordinal) ? 3
+                : span.StartsWith("@\"", StringComparison.Ordinal) || span.StartsWith("$\"", StringComparison.Ordinal) ? 2
+                : text[i] == '"' ? 1
+                : 0;
+
+            if (prefixLen > 0)
+            {
+                var isVerbatim = span.StartsWith("@", StringComparison.Ordinal) || span.StartsWith("$@", StringComparison.Ordinal);
+                var start = i;
+                i += prefixLen;
                 while (i < len)
                 {
                     if (isVerbatim)
@@ -397,6 +476,15 @@ public static class CodeSyntaxHighlighter
                 var start = i;
                 while (i < len && (char.IsLetterOrDigit(text[i]) || text[i] is '.' or '_'))
                 {
+                    // Consume scientific notation exponent signs (e.g., 1e-3, 2.5E+6)
+                    if (text[i] is 'e' or 'E' &&
+                        i + 1 < len && text[i + 1] is '+' or '-' &&
+                        i + 2 < len && char.IsDigit(text[i + 2]))
+                    {
+                        i += 2;
+                        continue;
+                    }
+
                     i++;
                 }
 

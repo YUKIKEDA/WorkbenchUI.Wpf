@@ -14,7 +14,7 @@
                 Title="Shell &amp; ToolBars"
                 Description="Composite workspace chrome demonstrating ToolBarTray overflow handling, StatusBar telemetry indicators, GridSplitter panes, and GroupBox panels."
                 PackageName="WorkbenchUI.Wpf"
-                NamespaceName="WorkbenchUI.Wpf.Controls" />
+                NamespaceName="System.Windows.Controls" />
 
             <controls:ControlExample x:Name="ShellExample"
                                      HeaderText="ToolBarTray, StatusBar &amp; GridSplitter"

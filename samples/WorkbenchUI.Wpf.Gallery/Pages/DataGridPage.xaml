@@ -31,7 +31,7 @@
                 Title="DataGrid &amp; ListView"
                 Description="High-density DataGrid supporting sorting, column reordering, grouping, IDataErrorInfo cell validation, RowDetails expansion, plus read-only ListView GridView columns."
                 PackageName="WorkbenchUI.Wpf"
-                NamespaceName="WorkbenchUI.Wpf.Controls" />
+                NamespaceName="System.Windows.Controls" />
 
             <!-- Card 1: Material DataGrid -->
             <controls:ControlExample x:Name="DataGridExample"

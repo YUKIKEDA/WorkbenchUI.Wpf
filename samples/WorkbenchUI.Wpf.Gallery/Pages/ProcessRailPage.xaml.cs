@@ -56,7 +56,7 @@ public partial class ProcessRailPage : UserControl
     private void MarkMeshStale_Click(object sender, RoutedEventArgs e)
     {
         ChapterMesh.State = ProcessChapterState.Stale;
-        WorkflowRail.SelectedIndex = 2;
+        WorkflowRail.SelectedIndex = 0;
     }
 
     private void UnlockPost_Click(object sender, RoutedEventArgs e)

@@ -40,6 +40,9 @@ public class ControlExample : Control
     private TextBlock? _copyText;
     private RichTextBox? _codeViewer;
     private bool _isThemeHooked;
+    private WorkbenchThemeVariant? _renderedTheme;
+    private CodeLanguage? _renderedLanguage;
+    private string? _renderedCode;
 
     static ControlExample()
     {
@@ -231,6 +234,7 @@ public class ControlExample : Control
         }
 
         UpdateCodeMetadata();
+        _renderedTheme = null;
         RefreshCodeDocument();
     }
 
@@ -257,11 +261,12 @@ public class ControlExample : Control
         }
 
         _copyResetTimer.Stop();
+        ResetCopyVisual();
     }
 
     private void OnThemeChanged(object? sender, EventArgs e)
     {
-        if (IsCodeExpanded)
+        if (IsCodeExpanded && _renderedTheme != ThemeManager.CurrentTheme)
         {
             RefreshCodeDocument();
         }
@@ -307,8 +312,19 @@ public class ControlExample : Control
         var useCSharp = IsCSharpActive && HasCSharp || !HasXaml;
         var raw = useCSharp ? CSharp : Xaml;
         var lang = useCSharp ? CodeLanguage.CSharp : CodeLanguage.Xaml;
+        var theme = ThemeManager.CurrentTheme;
 
-        _codeViewer.Document = CodeSyntaxHighlighter.Highlight(raw ?? string.Empty, lang, ThemeManager.CurrentTheme);
+        if (_renderedTheme == theme &&
+            _renderedLanguage == lang &&
+            string.Equals(_renderedCode, raw, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        _renderedTheme = theme;
+        _renderedLanguage = lang;
+        _renderedCode = raw;
+        _codeViewer.Document = CodeSyntaxHighlighter.Highlight(raw ?? string.Empty, lang, theme);
     }
 
     private void OnCodeToggleClick(object sender, RoutedEventArgs e) =>
@@ -365,6 +381,11 @@ public class ControlExample : Control
     private void OnCopyResetTick(object? sender, EventArgs e)
     {
         _copyResetTimer.Stop();
+        ResetCopyVisual();
+    }
+
+    private void ResetCopyVisual()
+    {
         if (_copyIcon is not null)
         {
             _copyIcon.Icon = WorkbenchIcons.Copy;

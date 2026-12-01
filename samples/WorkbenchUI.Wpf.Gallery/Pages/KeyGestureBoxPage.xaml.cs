@@ -67,7 +67,7 @@ public partial class KeyGestureBoxPage : UserControl
     private void ResetGestures()
     {
         RunGestureBox.Gesture = new KeyGesture(Key.F5, ModifierKeys.Control);
-        FitGestureBox.Gesture = new KeyGesture(Key.F, ModifierKeys.None);
+        FitGestureBox.Gesture = new KeyGesture(Key.F, ModifierKeys.Control);
         UpdateGestureInfo();
     }
 

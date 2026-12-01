@@ -12,10 +12,9 @@
             <controls:GalleryPageHeader
                 Category="Navigation &amp; Workflow"
                 Title="Expander &amp; Containers"
-                Badge="New"
                 Description="Collapsible Expander sections for engineering property groups, GroupBox framing, and multi-layer surface containers."
                 PackageName="WorkbenchUI.Wpf"
-                NamespaceName="WorkbenchUI.Wpf.Controls" />
+                NamespaceName="System.Windows.Controls" />
 
             <!-- Card 1: Expander -->
             <controls:ControlExample x:Name="ExpanderExample"

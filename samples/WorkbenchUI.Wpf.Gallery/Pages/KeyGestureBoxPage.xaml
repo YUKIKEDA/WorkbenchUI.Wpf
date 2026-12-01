@@ -39,7 +39,7 @@
                         <TextBlock Grid.Row="1" Text="Fit Viewport" VerticalAlignment="Center" />
                         <wb:KeyGestureBox x:Name="FitGestureBox"
                                           Grid.Row="1" Grid.Column="1"
-                                          PlaceholderText="Try F or Ctrl+0..." />
+                                          PlaceholderText="Try Ctrl+F or Ctrl+0..." />
                     </Grid>
 
                     <TextBlock x:Name="GestureInfo"

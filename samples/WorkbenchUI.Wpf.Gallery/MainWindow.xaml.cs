@@ -17,6 +17,7 @@ public partial class MainWindow : WorkbenchWindow, IGalleryHost
     private readonly List<(AccentPreset Preset, WorkbenchIcon CheckIcon)> _accentRows = [];
     private DependencyPropertyDescriptor? _paneModeDescriptor;
     private DependencyPropertyDescriptor? _isPaneOpenDescriptor;
+    private long _accentPopupClosedTick = long.MinValue;
     private bool _suppressNavSelection;
 
     public event EventHandler? ShellStateChanged;
@@ -33,7 +34,7 @@ public partial class MainWindow : WorkbenchWindow, IGalleryHost
         set => RootNav.IsPaneOpen = value;
     }
 
-    public MainWindow()
+    public MainWindow(bool isSmokeMode = false)
     {
         InitializeComponent();
 
@@ -48,15 +49,14 @@ public partial class MainWindow : WorkbenchWindow, IGalleryHost
         _isPaneOpenDescriptor?.AddValueChanged(RootNav, OnRootNavShellPropertyChanged);
         Closed += OnWindowClosed;
 
-        var args = Environment.GetCommandLineArgs();
+        UpdateThemeAndAccentVisuals();
 
-        // --light: Launch with the Light theme (for visual inspection and screenshots)
-        if (args.Contains("--light"))
+        if (isSmokeMode)
         {
-            ThemeManager.SetTheme(WorkbenchThemeVariant.Light);
+            return;
         }
 
-        UpdateThemeAndAccentVisuals();
+        var args = Environment.GetCommandLineArgs();
 
         // Determine initial page (--page <id> overrides Home)
         var initialPageId = GalleryCatalog.HomePageId;
@@ -83,18 +83,6 @@ public partial class MainWindow : WorkbenchWindow, IGalleryHost
         if (args.Contains("--dockshell"))
         {
             Loaded += (_, _) => Dispatcher.BeginInvoke(LaunchDockingShell);
-        }
-
-        // --smoke: Instantiate every page once to catch XAML/resource resolution errors and exit immediately
-        if (args.Contains("--smoke"))
-        {
-            foreach (var descriptor in GalleryCatalog.AllNavigablePages)
-            {
-                _ = descriptor.CreatePage(this);
-            }
-
-            _ = new DockingShellWindow();
-            Application.Current.Shutdown(0);
         }
     }
 
@@ -140,6 +128,11 @@ public partial class MainWindow : WorkbenchWindow, IGalleryHost
             e.Key == Key.K &&
             Keyboard.Modifiers == ModifierKeys.Control)
         {
+            if (Keyboard.FocusedElement is DependencyObject focused && HasAncestor<KeyGestureBox>(focused))
+            {
+                return;
+            }
+
             var innerTextBox = FindVisualChild<TextBox>(GlobalSearchBox);
             if (innerTextBox is not null)
             {
@@ -151,6 +144,7 @@ public partial class MainWindow : WorkbenchWindow, IGalleryHost
                 GlobalSearchBox.Focus();
             }
 
+            UpdateSearchResultsPopup(openIfNonEmpty: true);
             e.Handled = true;
         }
     }
@@ -281,7 +275,13 @@ public partial class MainWindow : WorkbenchWindow, IGalleryHost
         }
     }
 
-    private void OnSearchTextChanged(object sender, TextChangedEventArgs e)
+    private void OnSearchTextChanged(object sender, TextChangedEventArgs e) =>
+        UpdateSearchResultsPopup(openIfNonEmpty: true);
+
+    private void GlobalSearchBox_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e) =>
+        UpdateSearchResultsPopup(openIfNonEmpty: true);
+
+    private void UpdateSearchResultsPopup(bool openIfNonEmpty)
     {
         var query = GlobalSearchBox.Text?.Trim();
         if (string.IsNullOrEmpty(query))
@@ -300,73 +300,86 @@ public partial class MainWindow : WorkbenchWindow, IGalleryHost
             SearchResultsList.SelectedIndex = 0;
         }
 
-        SearchResultsPopup.IsOpen = true;
+        if (openIfNonEmpty)
+        {
+            SearchResultsPopup.IsOpen = true;
+        }
     }
 
     private void GlobalSearchBox_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (!SearchResultsPopup.IsOpen || SearchResultsList.Items.Count == 0)
-        {
-            if (e.Key == Key.Escape)
-            {
-                SearchResultsPopup.IsOpen = false;
-            }
-
-            return;
-        }
-
         switch (e.Key)
         {
-            case Key.Down:
+            case Key.Down when SearchResultsPopup.IsOpen && SearchResultsList.Items.Count > 0:
                 SearchResultsList.SelectedIndex = Math.Min(SearchResultsList.SelectedIndex + 1, SearchResultsList.Items.Count - 1);
                 SearchResultsList.ScrollIntoView(SearchResultsList.SelectedItem);
                 e.Handled = true;
                 break;
 
-            case Key.Up:
+            case Key.Up when SearchResultsPopup.IsOpen && SearchResultsList.Items.Count > 0:
                 SearchResultsList.SelectedIndex = Math.Max(SearchResultsList.SelectedIndex - 1, 0);
                 SearchResultsList.ScrollIntoView(SearchResultsList.SelectedItem);
                 e.Handled = true;
                 break;
 
             case Key.Enter:
-                CommitSearchSelection();
-                e.Handled = true;
+                if (!SearchResultsPopup.IsOpen && !string.IsNullOrWhiteSpace(GlobalSearchBox.Text))
+                {
+                    UpdateSearchResultsPopup(openIfNonEmpty: true);
+                }
+
+                if (SearchResultsList.SelectedItem is GalleryPageDescriptor selected)
+                {
+                    CommitSearchSelection(selected);
+                    e.Handled = true;
+                }
+
                 break;
 
-            case Key.Escape:
+            case Key.Escape when SearchResultsPopup.IsOpen:
                 SearchResultsPopup.IsOpen = false;
                 e.Handled = true;
                 break;
         }
     }
 
-    private void SearchResultsList_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e) =>
-        CommitSearchSelection();
-
-    private void SearchResultsList_KeyDown(object sender, KeyEventArgs e)
+    private void SearchResultsList_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
-        if (e.Key == Key.Enter)
+        if (FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject) is { DataContext: GalleryPageDescriptor descriptor })
         {
-            CommitSearchSelection();
+            CommitSearchSelection(descriptor);
             e.Handled = true;
         }
     }
 
-    private void CommitSearchSelection()
+    private void SearchResultsList_KeyDown(object sender, KeyEventArgs e)
     {
-        if (SearchResultsList.SelectedItem is not GalleryPageDescriptor descriptor)
+        if (e.Key == Key.Enter && SearchResultsList.SelectedItem is GalleryPageDescriptor selected)
         {
-            return;
+            CommitSearchSelection(selected);
+            e.Handled = true;
         }
+    }
 
+    private void CommitSearchSelection(GalleryPageDescriptor descriptor)
+    {
         SearchResultsPopup.IsOpen = false;
         GlobalSearchBox.Clear();
         NavigateTo(descriptor.Id);
     }
 
-    private void AccentPopoverButton_Click(object sender, RoutedEventArgs e) =>
+    private void AccentPopoverButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!AccentPopup.IsOpen && Environment.TickCount64 - _accentPopupClosedTick < 200)
+        {
+            return;
+        }
+
         AccentPopup.IsOpen = !AccentPopup.IsOpen;
+    }
+
+    private void AccentPopup_Closed(object? sender, EventArgs e) =>
+        _accentPopupClosedTick = Environment.TickCount64;
 
     private void OpenAccentSettings_Click(object sender, RoutedEventArgs e)
     {
@@ -408,6 +421,26 @@ public partial class MainWindow : WorkbenchWindow, IGalleryHost
         _paneModeDescriptor?.RemoveValueChanged(RootNav, OnRootNavShellPropertyChanged);
         _isPaneOpenDescriptor?.RemoveValueChanged(RootNav, OnRootNavShellPropertyChanged);
     }
+
+    private static T? FindAncestor<T>(DependencyObject? current) where T : DependencyObject
+    {
+        while (current is not null)
+        {
+            if (current is T match)
+            {
+                return match;
+            }
+
+            current = current is Visual or System.Windows.Media.Media3D.Visual3D
+                ? VisualTreeHelper.GetParent(current)
+                : LogicalTreeHelper.GetParent(current);
+        }
+
+        return null;
+    }
+
+    private static bool HasAncestor<T>(DependencyObject? current) where T : DependencyObject =>
+        FindAncestor<T>(current) is not null;
 
     private static T? FindVisualChild<T>(DependencyObject parent) where T : DependencyObject
     {
