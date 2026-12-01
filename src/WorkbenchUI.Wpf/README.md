@@ -5,17 +5,21 @@ Zero-dependency theme foundation, semantic design tokens, built-in vector icons,
 ## Highlights
 
 - **Theme Foundation**: `WorkbenchTheme` (`Dark` / `Light`) and `ThemeManager` (`SetTheme`, `SetAccent`, `ResetAccent`, `GetSystemTheme`, `ThemeChanged`)
-- **Windowing & Shell**: `WorkbenchWindow`, `WorkbenchDialogWindow`, `WorkbenchMessageBox`, `WorkbenchRibbon`, `InfoBar`, `ToastHost`, `BusyOverlay`
+- **Windowing & Shell**: `WorkbenchWindow`, `WorkbenchDialogWindow`, `WorkbenchMessageBox`, `NavigationView`, `WorkbenchRibbon`, `InfoBar`, `ToastHost`, `BusyOverlay`
 - **Engineering Inputs**: `NumericBox`, `Vector3Box`, `MatrixBox`, `RangeSlider`, `PathBox`, `SearchBox`, `CheckComboBox`, `KeyGestureBox`, `ToggleSwitch`, `ColorPicker`, `ColorEditor`, `DropDownButton`, `SplitButton`
-- **Data & Post-Processing**: `PropertyGrid`, `ModelTree`, `ColorMapLegend`, `ColorScaleEditor`, `LogConsole` / `LogBuffer`, `PlaybackBar`, `ProcessRail`, `ChapterHost`, `Wizard`, `ProgressDisplay`, `ProgressRing`
+- **Data & Workflow**: `PropertyGrid`, `ModelTree`, `ColorMapLegend`, `ColorScaleEditor`, `LogConsole` / `LogBuffer`, `PlaybackBar`, `ProcessRail`, `ChapterHost`, `Wizard`, `StepIndicator`, `ProgressDisplay`, `ProgressRing`
 - **Styled Standard Controls**: `Button`, `TextBox`, `PasswordBox`, `RichTextBox`, `ComboBox`, `CheckBox`, `RadioButton`, `ListBox`, `ListView` (`GridView`), `TreeView`, `DataGrid`, `TabControl`, `Menu`, `ToolBar`, `StatusBar`, `Expander`, `GroupBox`, `Slider`, `ProgressBar`, `ScrollBar`, `ToolTip`, `GridSplitter`
 
-## Usage
+## Quick Start
+
+Add `WorkbenchTheme` to `App.xaml`:
 
 ```xml
-<Application.Resources>
-    <wb:WorkbenchTheme Theme="Dark" />
-</Application.Resources>
+<Application xmlns:wb="https://schemas.workbenchui.dev/wpf">
+    <Application.Resources>
+        <wb:WorkbenchTheme Theme="Dark" />
+    </Application.Resources>
+</Application>
 ```
 
-Use `xmlns:wb="https://schemas.workbenchui.dev/wpf"` in your XAML files.
+Use `xmlns:wb="https://schemas.workbenchui.dev/wpf"` in your XAML windows and controls, and call `ThemeManager.SetTheme(...)` or `ThemeManager.SetAccent(...)` to customize colors at runtime.

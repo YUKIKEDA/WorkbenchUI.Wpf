@@ -78,12 +78,6 @@ public partial class MainWindow : WorkbenchWindow, IGalleryHost
                 MessageBoxButton.YesNoCancel,
                 MessageBoxImage.Question));
         }
-
-        // --dockshell: Open the docking shell demo immediately on startup (for visual inspection and screenshots)
-        if (args.Contains("--dockshell"))
-        {
-            Loaded += (_, _) => Dispatcher.BeginInvoke(LaunchDockingShell);
-        }
     }
 
     public void NavigateTo(string pageId)
@@ -116,9 +110,6 @@ public partial class MainWindow : WorkbenchWindow, IGalleryHost
             : new Thickness(24, 18, 24, 24);
         PageHost.Content = descriptor.CreatePage(this);
     }
-
-    public void LaunchDockingShell() =>
-        new DockingShellWindow { Owner = this }.Show();
 
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {

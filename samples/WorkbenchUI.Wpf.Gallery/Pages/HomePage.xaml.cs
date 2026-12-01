@@ -208,5 +208,5 @@ public partial class HomePage : UserControl
 
     private void ExploreNavigationView_Click(object sender, RoutedEventArgs e) => _host.NavigateTo("navigation-view");
 
-    private void LaunchDockingShell_Click(object sender, RoutedEventArgs e) => _host.LaunchDockingShell();
+    private void OpenSettings_Click(object sender, RoutedEventArgs e) => _host.NavigateTo(GalleryCatalog.SettingsPageId);
 }

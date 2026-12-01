@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>WorkbenchUI.Wpf.Demo</RootNamespace>
+    <AssemblyName>WorkbenchUI.Wpf.Demo</AssemblyName>
+    <!-- Required for Direct3D 11 / D3D9Ex / DXGI COM pointer interop. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- SkiaSharp.Views.WPF targets net4x in its NuGet metadata but works on net10.0-windows (official ScottPlot.WPF setup). -->
+    <NoWarn>$(NoWarn);NU1701</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="WorkbenchUI.Wpf.Demo.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\WorkbenchUI.Wpf\WorkbenchUI.Wpf.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Dirkster.AvalonDock" />
+    <PackageReference Include="Dirkster.AvalonDock.Themes.VS2013" />
+    <PackageReference Include="ScottPlot.WPF" />
+    <PackageReference Include="Silk.NET.Direct3D.Compilers" />
+    <PackageReference Include="Silk.NET.Direct3D11" />
+    <PackageReference Include="Silk.NET.Direct3D9" />
+    <PackageReference Include="Silk.NET.DXGI" />
+  </ItemGroup>
+
+</Project>

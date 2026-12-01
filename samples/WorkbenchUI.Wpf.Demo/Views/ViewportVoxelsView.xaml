@@ -1,0 +1,76 @@
+<UserControl x:Class="WorkbenchUI.Wpf.Demo.Views.ViewportVoxelsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:wb="https://schemas.workbenchui.dev/wpf"
+             xmlns:vp="clr-namespace:WorkbenchUI.Wpf.Viewport3D">
+    <ScrollViewer Style="{StaticResource Demo.PageScrollViewer}">
+        <StackPanel MaxWidth="1040" HorizontalAlignment="Left">
+
+            <StackPanel Margin="0,0,0,16">
+                <TextBlock Text="Sparse Voxels" FontSize="22" FontWeight="SemiBold" Margin="0,0,0,4" />
+                <TextBlock Style="{StaticResource Demo.HintText}" Text="Exterior-face voxel meshing, cell probing, PlaybackBar field swapping, cell-centered velocity glyphs, brick LOD, and 1000³ sparse logical domain stress testing." />
+            </StackPanel>
+
+            <Border Style="{StaticResource Demo.CardSurface}" Padding="16">
+                <StackPanel>
+                    <WrapPanel Margin="0,0,0,6" ItemHeight="28">
+                        <wb:ToggleSwitch x:Name="ContourToggle" Content="Contours" IsChecked="True"
+                                         AutomationProperties.AutomationId="VoxelContourToggle"
+                                         Checked="OnContourChanged" Unchecked="OnContourChanged" />
+                        <wb:ToggleSwitch x:Name="ClipToggle" Content="Section Cut" Margin="12,0,0,0"
+                                         AutomationProperties.AutomationId="VoxelClipToggle"
+                                         Checked="OnClipChanged" Unchecked="OnClipChanged" />
+                        <wb:ToggleSwitch x:Name="CellProbeToggle" Content="Cell Probe" IsChecked="True" Margin="12,0,0,0"
+                                         AutomationProperties.AutomationId="VoxelCellProbeToggle"
+                                         Checked="OnProbeModeChanged" Unchecked="OnProbeModeChanged" />
+                        <wb:ToggleSwitch x:Name="GlyphToggle" Content="Velocity Glyphs" Margin="12,0,0,0"
+                                         AutomationProperties.AutomationId="VoxelGlyphToggle"
+                                         Checked="OnGlyphChanged" Unchecked="OnGlyphChanged" />
+                        <Button Content="Fit" Click="OnFitClick" MinWidth="56" Margin="12,0,0,0"
+                                AutomationProperties.AutomationId="VoxelFitButton" />
+                        <Button Content="Clear Annotations" Click="OnClearAnnotations" MinWidth="112" Margin="6,0,0,0" />
+                    </WrapPanel>
+
+                    <WrapPanel Margin="0,0,0,10" ItemHeight="28">
+                        <Button Content="Medium Demo" Click="OnLoadMedium" MinWidth="96"
+                                AutomationProperties.AutomationId="VoxelLoadMedium" />
+                        <Button Content="1000³ Sparse Stress Test" Click="OnLoadStress" MinWidth="160" Margin="8,0,0,0"
+                                AutomationProperties.AutomationId="VoxelLoadStress" />
+                        <TextBlock x:Name="StatsText" VerticalAlignment="Center" Margin="16,0,0,0"
+                                   Style="{StaticResource Demo.HintText}"
+                                   AutomationProperties.AutomationId="VoxelStats" />
+                    </WrapPanel>
+
+                    <Grid Height="410" Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" BorderBrush="{DynamicResource Wb.Brush.Border.Default}" BorderThickness="1">
+                            <vp:WorkbenchViewport x:Name="Viewport"
+                                                  AutomationProperties.AutomationId="VoxelViewport"
+                                                  ShowContours="True"
+                                                  ShowEdges="False"
+                                                  ShowGlyphs="True"
+                                                  GlyphStride="2"
+                                                  InteractiveLodThreshold="20000"
+                                                  PickMode="Cell" />
+                        </Border>
+                        <wb:ColorMapLegend x:Name="Legend" Grid.Column="1" Width="56" Margin="12,0,0,0" />
+                    </Grid>
+
+                    <wb:PlaybackBar x:Name="Playback"
+                                    AutomationProperties.AutomationId="VoxelPlayback"
+                                    Margin="0,0,0,8"
+                                    CurrentFrameChanged="OnPlaybackFrameChanged" />
+
+                    <TextBlock x:Name="ProbeInfo" Style="{StaticResource Demo.HintText}"
+                               Text="Click a cell to inspect its indices, region ID, and scalar value."
+                               AutomationProperties.AutomationId="VoxelProbeInfo" />
+                    <TextBlock x:Name="RendererInfo" Style="{StaticResource Demo.HintText}" Margin="0,4,0,0" />
+                </StackPanel>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

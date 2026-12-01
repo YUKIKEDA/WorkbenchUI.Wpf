@@ -44,7 +44,7 @@
                             </Border>
                         </StackPanel>
 
-                        <TextBlock Text="High-density, low-saturation desktop UI library designed for CAD, CAE, and scientific engineering applications. Built with semantic Dark/Light tokens, dynamic accent color palettes, and hardware-accelerated 3D &amp; charting extensions."
+                        <TextBlock Text="High-density, low-saturation desktop UI library designed for CAD, CAE, and scientific engineering applications. Built with zero third-party dependencies, semantic Dark/Light tokens, and dynamic accent color palettes."
                                    Foreground="{DynamicResource Wb.Brush.Text.Secondary}"
                                    TextWrapping="Wrap"
                                    MaxWidth="780"
@@ -56,12 +56,12 @@
                             <Border Background="{DynamicResource Wb.Brush.Surface.Window}"
                                     BorderBrush="{DynamicResource Wb.Brush.Border.Default}"
                                     BorderThickness="1" CornerRadius="3" Padding="10,4" Margin="0,0,8,6">
-                                <TextBlock Text="4 Packages" FontSize="{DynamicResource Wb.FontSize.S}" />
+                                <TextBlock Text="Zero Dependencies" FontSize="{DynamicResource Wb.FontSize.S}" />
                             </Border>
                             <Border Background="{DynamicResource Wb.Brush.Surface.Window}"
                                     BorderBrush="{DynamicResource Wb.Brush.Border.Default}"
                                     BorderThickness="1" CornerRadius="3" Padding="10,4" Margin="0,0,8,6">
-                                <TextBlock Text="40+ Controls" FontSize="{DynamicResource Wb.FontSize.S}" />
+                                <TextBlock Text="30+ Controls" FontSize="{DynamicResource Wb.FontSize.S}" />
                             </Border>
                             <Border Background="{DynamicResource Wb.Brush.Surface.Window}"
                                     BorderBrush="{DynamicResource Wb.Brush.Border.Default}"
@@ -86,15 +86,15 @@
                                     wb:ButtonAssist.Icon="{x:Static wb:WorkbenchIcons.Grid}"
                                     Margin="0,0,8,6"
                                     Click="BrowseIcons_Click" />
-                            <Button Content="NavigationView (New)"
+                            <Button Content="NavigationView"
                                     wb:ButtonAssist.Icon="{x:Static wb:WorkbenchIcons.Layout}"
                                     Margin="0,0,8,6"
                                     Click="ExploreNavigationView_Click" />
-                            <Button Content="Launch Docking Shell"
+                            <Button Content="Settings &amp; Theme"
                                     Style="{DynamicResource Wb.Button.Subtle}"
-                                    wb:ButtonAssist.Icon="{x:Static wb:WorkbenchIcons.Play}"
+                                    wb:ButtonAssist.Icon="{x:Static wb:WorkbenchIcons.Settings}"
                                     Margin="0,0,0,6"
-                                    Click="LaunchDockingShell_Click" />
+                                    Click="OpenSettings_Click" />
                         </WrapPanel>
                     </StackPanel>
                 </Grid>

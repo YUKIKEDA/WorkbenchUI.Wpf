@@ -140,11 +140,10 @@
                     </Grid.ColumnDefinitions>
 
                     <StackPanel Grid.Column="0">
-                        <TextBlock Text="Packages &amp; Runtime" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,8" />
-                        <TextBlock Text="• WorkbenchUI.Wpf (Core controls &amp; theming)" Margin="0,2" />
-                        <TextBlock Text="• WorkbenchUI.Wpf.Docking (AvalonDock integration)" Margin="0,2" />
-                        <TextBlock Text="• WorkbenchUI.Wpf.Charts (ScottPlot charts)" Margin="0,2" />
-                        <TextBlock Text="• WorkbenchUI.Wpf.Viewport3D (Hardware-accelerated 3D)" Margin="0,2" />
+                        <TextBlock Text="Package &amp; Runtime" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,8" />
+                        <TextBlock Text="• WorkbenchUI.Wpf (Zero-dependency core controls &amp; theming)" Margin="0,2" />
+                        <TextBlock Text="• WorkbenchUI.Wpf.Demo (AvalonDock, ScottPlot, D3D11 sample app)" Margin="0,2"
+                                   Foreground="{DynamicResource Wb.Brush.Text.Secondary}" />
                         <TextBlock Text="Target: .NET 10 Windows (WPF) · MIT License"
                                    Style="{StaticResource Gallery.HintText}"
                                    Margin="0,10,0,0" />
