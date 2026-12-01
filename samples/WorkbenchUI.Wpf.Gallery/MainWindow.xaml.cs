@@ -370,7 +370,9 @@ public partial class MainWindow : WorkbenchWindow, IGalleryHost
 
     private void AccentPopoverButton_Click(object sender, RoutedEventArgs e)
     {
-        if (!AccentPopup.IsOpen && Environment.TickCount64 - _accentPopupClosedTick < 200)
+        if (!AccentPopup.IsOpen &&
+            _accentPopupClosedTick != long.MinValue &&
+            Environment.TickCount64 - _accentPopupClosedTick < 200)
         {
             return;
         }
