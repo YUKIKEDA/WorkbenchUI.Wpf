@@ -125,7 +125,7 @@ namespace WorkbenchUI.Wpf.Demo
             ShowViewportProperties(_documents[0]);
 
             Console.Source = _logBuffer;
-            _logBuffer.Append(LogLevel.Info, "Initialized integrated CAE shell (2 live WorkbenchViewport documents).");
+            _logBuffer.Append(LogLevel.Info, "Initialized integrated CAE shell (2 live WorkbenchViewport documents + Charts & Monitors).");
             _logBuffer.Append(LogLevel.Info, "Tree selection <-> 3D part picking are synchronized two-way; probe results are logged here.");
 
             // Capture the initial layout as default for reset

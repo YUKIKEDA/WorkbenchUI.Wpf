@@ -29,7 +29,7 @@ public static class ThemeManager
 
     /// <summary>
     /// Occurs when the active theme variant or accent color changes at runtime.
-    /// Useful for raster-based consumers (such as <c>WorkbenchUI.Wpf.Charts</c>) that cannot use <c>DynamicResource</c>.
+    /// Useful for raster-based consumers (such as raster-based chart or 3D renderers) that cannot use <c>DynamicResource</c>.
     /// Raised on the caller's UI thread.
     /// </summary>
     public static event EventHandler? ThemeChanged;

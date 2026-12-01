@@ -67,11 +67,11 @@ ThemeManager.ResetAccent();
 ## 主なセマンティックトークン (`DynamicResource`)
 
 - **サーフェス**: `Wb.Brush.Surface.Window`, `Wb.Brush.Surface.Panel`, `Wb.Brush.Surface.Elevated`
-- **コントロール状態**: `Wb.Brush.Control.Default`, `Hover`, `Pressed`
+- **コントロール状態**: `Wb.Brush.Control.Background`, `Wb.Brush.Control.Hover`, `Wb.Brush.Control.Pressed`
 - **境界・フォーカス**: `Wb.Brush.Border.Default`, `Wb.Brush.Border.Focus`
 - **テキスト**: `Wb.Brush.Text.Primary`, `Secondary`, `Disabled`, `OnAccent`
 - **アクセント**: `Wb.Brush.Accent.Default`, `Hover`, `Pressed`, `Muted`
-- **ステータス**: `Wb.Brush.Status.Info`, `Success`, `Warning`, `Error`
+- **ステータス**: `Wb.Brush.Info`, `Wb.Brush.Success`, `Wb.Brush.Warning`, `Wb.Brush.Error`
 - **タイポグラフィ**: `Wb.FontFamily.Default`, `Wb.FontFamily.Monospace`, `Wb.FontSize.S` / `M` / `L`
 
 ---
@@ -83,7 +83,7 @@ ThemeManager.ResetAccent();
 | **テーマ・アイコン** | `WorkbenchTheme`, `ThemeManager`, `WorkbenchThemeVariant`, `WorkbenchIcon`, `WorkbenchIcons`, `ButtonAssist` |
 | **ウィンドウ・シェル** | `WorkbenchWindow`, `WorkbenchDialogWindow`, `WorkbenchMessageBox`, `NavigationView` (`NavigationViewItem`, `NavigationViewItemHeader`, `NavigationViewItemSeparator`), `WorkbenchRibbon`, `InfoBar`, `ToastHost`, `BusyOverlay` |
 | **技術・数値入力** | `NumericBox` (`double?`・指数表記・`IUnitProvider`), `Vector3Box`, `MatrixBox`, `RangeSlider`, `PathBox`, `SearchBox`, `CheckComboBox`, `KeyGestureBox`, `ToggleSwitch`, `ColorPicker`, `ColorEditor`, `DropDownButton`, `SplitButton` |
-| **データ・可視化・ログ** | `PropertyGrid`, `ModelTree` (`TreeNode`, `ITreeNode`, `IRenamableNode`), `ColorMapLegend`, `ColorScale`, `ColorScaleEditor`, `LogConsole`, `LogBuffer`, `DataGridAssist` |
+| **データ・可視化・ログ** | `PropertyGrid` (`PropertyItem`, `TextPropertyItem`, `BoolPropertyItem`, `NumericPropertyItem`, `ChoicePropertyItem`, `PathPropertyItem`, `ColorPropertyItem`, `Vector3PropertyItem`), `ModelTree` (`TreeNode`, `ITreeNode`, `IRenamableNode`), `ColorMapLegend`, `ColorScale`, `ColorScaleEditor`, `LogConsole`, `LogBuffer`, `DataGridAssist` |
 | **ワークフロー・進捗** | `PlaybackBar`, `ProcessRail`, `ChapterHost`, `Wizard`, `WizardStep`, `StepIndicator`, `ProgressDisplay`, `ProgressRing` |
 | **標準コントロールスタイル** | `Button`, `TextBox`, `PasswordBox`, `RichTextBox`, `ComboBox`, `CheckBox`, `RadioButton`, `ListBox`, `ListView` (`GridView`), `TreeView`, `DataGrid`, `TabControl`, `Menu`, `ToolBar`, `StatusBar`, `Expander`, `GroupBox`, `Slider`, `ProgressBar`, `ScrollBar`, `ToolTip`, `GridSplitter` |
 

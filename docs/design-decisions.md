@@ -16,6 +16,7 @@ This document records the architectural, naming, packaging, and API decisions ma
      - `WorkbenchUI.Wpf.Viewport3D` (`Silk.NET` Direct3D 11 / D3D9Ex / DXGI)
   3. Ship `WorkbenchUI.Wpf.Gallery` as the interactive showcase sample. Domain-specific internal applications (`CaeStudio`, `CastingStudio`) are excluded from this repository.
 - **Consequences**: Consumers who only need themes and workbench controls do not pull SkiaSharp, AvalonDock, or Silk.NET native/managed bindings.
+- *(Partially superseded by ADR-09: `Charts`, `Docking`, and `Viewport3D` integrations moved out of `src/` into `samples/WorkbenchUI.Wpf.Demo`, leaving only the zero-dependency `WorkbenchUI.Wpf` library under `src/`.)*
 
 ---
 
@@ -97,6 +98,7 @@ This document records the architectural, naming, packaging, and API decisions ma
   - `WorkbenchUI.Wpf.Charts` depends on `ScottPlot.WPF` (MIT).
   - `WorkbenchUI.Wpf.Viewport3D` depends on `Silk.NET` (MIT).
   - `WorkbenchUI.Wpf.Docking` depends on `Dirkster.AvalonDock` and `Dirkster.AvalonDock.Themes.VS2013`, which are licensed under the **Microsoft Public License (Ms-PL)**. Document this clearly in `src/WorkbenchUI.Wpf.Docking/README.md` so downstream consumers can evaluate Ms-PL obligations separately from the MIT core.
+  - *(Partially superseded by ADR-09: `src/` now ships solely the zero-dependency MIT `WorkbenchUI.Wpf` package, while third-party dependencies including Ms-PL `Dirkster.AvalonDock` live only in `samples/WorkbenchUI.Wpf.Demo`.)*
 
 ---
 

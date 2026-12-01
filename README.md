@@ -71,11 +71,11 @@ Reference semantic brushes via `DynamicResource` so custom UI reacts automatical
 | Token Key | Purpose |
 | --- | --- |
 | `Wb.Brush.Surface.Window`, `Wb.Brush.Surface.Panel`, `Wb.Brush.Surface.Elevated` | Window, panel, and elevated popup/card backgrounds |
-| `Wb.Brush.Control.Default`, `Hover`, `Pressed` | Interactive control surface states |
+| `Wb.Brush.Control.Background`, `Wb.Brush.Control.Hover`, `Wb.Brush.Control.Pressed` | Interactive control surface states |
 | `Wb.Brush.Border.Default`, `Wb.Brush.Border.Focus` | Hairline dividers and keyboard focus rings |
 | `Wb.Brush.Text.Primary`, `Secondary`, `Disabled`, `OnAccent` | High-contrast and muted neutral typography |
 | `Wb.Brush.Accent.Default`, `Hover`, `Pressed`, `Muted` | Dynamic accent shades computed by `ThemeManager` |
-| `Wb.Brush.Status.Info`, `Success`, `Warning`, `Error` | Status badges, validation, and `InfoBar` / `ToastHost` states |
+| `Wb.Brush.Info`, `Wb.Brush.Success`, `Wb.Brush.Warning`, `Wb.Brush.Error` | Status badges, validation, and `InfoBar` / `ToastHost` states |
 | `Wb.FontFamily.Default`, `Wb.FontFamily.Monospace`, `Wb.FontSize.S` / `M` / `L` | UI and numeric/monospace typography tokens |
 
 ---
@@ -87,7 +87,7 @@ Reference semantic brushes via `DynamicResource` so custom UI reacts automatical
 | **Theming & Icons** | `WorkbenchTheme`, `ThemeManager`, `WorkbenchThemeVariant`, `WorkbenchIcon`, `WorkbenchIcons`, `ButtonAssist` |
 | **Windows & Shell** | `WorkbenchWindow`, `WorkbenchDialogWindow`, `WorkbenchMessageBox`, `NavigationView` (`NavigationViewItem`, `NavigationViewItemHeader`, `NavigationViewItemSeparator`), `WorkbenchRibbon`, `InfoBar`, `ToastHost`, `BusyOverlay` |
 | **Engineering Inputs** | `NumericBox` (`double?`, scientific notation, `IUnitProvider`), `Vector3Box`, `MatrixBox`, `RangeSlider`, `PathBox`, `SearchBox`, `CheckComboBox`, `KeyGestureBox`, `ToggleSwitch`, `ColorPicker`, `ColorEditor`, `DropDownButton`, `SplitButton` |
-| **Data & Post-Processing** | `PropertyGrid` (`PropertyItem`, `TypedPropertyItems`), `ModelTree` (`TreeNode`, `ITreeNode`, `IRenamableNode`), `ColorMapLegend`, `ColorScale`, `ColorScaleEditor`, `LogConsole`, `LogBuffer`, `DataGridAssist` |
+| **Data & Post-Processing** | `PropertyGrid` (`PropertyItem`, `TextPropertyItem`, `BoolPropertyItem`, `NumericPropertyItem`, `ChoicePropertyItem`, `PathPropertyItem`, `ColorPropertyItem`, `Vector3PropertyItem`), `ModelTree` (`TreeNode`, `ITreeNode`, `IRenamableNode`), `ColorMapLegend`, `ColorScale`, `ColorScaleEditor`, `LogConsole`, `LogBuffer`, `DataGridAssist` |
 | **Workflow & Progress** | `PlaybackBar`, `ProcessRail`, `ChapterHost`, `Wizard`, `WizardStep`, `StepIndicator`, `ProgressDisplay`, `ProgressRing` |
 | **Styled Standard WPF Controls** | `Button`, `TextBox`, `PasswordBox`, `RichTextBox`, `ComboBox`, `CheckBox`, `RadioButton`, `ListBox`, `ListView` (`GridView`), `TreeView`, `DataGrid`, `TabControl`, `Menu`, `ToolBar`, `StatusBar`, `Expander`, `GroupBox`, `Slider`, `ProgressBar`, `ScrollBar`, `ToolTip`, `GridSplitter` |
 
