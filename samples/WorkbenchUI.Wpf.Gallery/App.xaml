@@ -1,9 +1,13 @@
 <Application x:Class="WorkbenchUI.Wpf.Gallery.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:wb="https://schemas.workbenchui.dev/wpf"
-             StartupUri="MainWindow.xaml">
+             xmlns:wb="https://schemas.workbenchui.dev/wpf">
     <Application.Resources>
-        <wb:WorkbenchTheme Theme="Dark" />
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <wb:WorkbenchTheme Theme="Dark" />
+                <ResourceDictionary Source="Styles/GalleryStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
     </Application.Resources>
 </Application>
