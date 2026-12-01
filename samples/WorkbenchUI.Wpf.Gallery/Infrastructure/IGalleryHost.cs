@@ -8,9 +8,6 @@ public interface IGalleryHost
     /// <summary>Navigates to the page with the specified identifier.</summary>
     void NavigateTo(string pageId);
 
-    /// <summary>Opens the multi-pane docking shell sample window.</summary>
-    void LaunchDockingShell();
-
     /// <summary>Gets or sets the pane display mode of the shell navigation view.</summary>
     NavigationViewPaneDisplayMode PaneDisplayMode { get; set; }
 

@@ -41,8 +41,6 @@ public static class GalleryCatalog
         new("data-viz", "Data & Visualization", "Property inspectors, virtualized model trees, data grids, color maps, and diagnostic logs.", WorkbenchIcons.Grid, IsExpandedByDefault: false),
         new("nav-workflow", "Navigation & Workflow", "Shell navigation rails, command ribbons, tabs, expanders, process rails, wizards, and playback.", WorkbenchIcons.Menu, IsExpandedByDefault: true),
         new("feedback-windows", "Feedback & Windows", "Inline InfoBar banners, ToastHost notifications, progress indicators, windows, and shells.", WorkbenchIcons.Info, IsExpandedByDefault: false),
-        new("docking-charts", "Docking & Charts", "Dockable workspace panes and high-performance engineering charts.", WorkbenchIcons.ChartLine, IsExpandedByDefault: false),
-        new("viewport-3d", "3D Viewport", "Hardware-accelerated FEM/CAE 3D mesh rendering, contours, slices, probes, and benchmarks.", WorkbenchIcons.Cube, IsExpandedByDefault: false),
     ];
 
     public static GalleryPageDescriptor HomeDescriptor { get; } = new(
@@ -206,46 +204,6 @@ public static class GalleryCatalog
             "WorkbenchUI.Wpf", "System.Windows.Controls", WorkbenchIcons.Layout,
             ["ToolBar", "ToolBarTray", "StatusBar", "GridSplitter", "shell"],
             _ => new ShellPage(), IsFullBleed: true),
-
-        // Docking & Charts (2)
-        new("docking", "Docking", "AvalonDock integration styled with live semantic Dark/Light theme and accent tokens.", "docking-charts",
-            "WorkbenchUI.Wpf.Docking", "WorkbenchUI.Wpf.Docking", WorkbenchIcons.Layout,
-            ["Docking", "DockingManager", "AvalonDock", "panels", "tabs"],
-            _ => new DockingPage(), IsFeatured: true, IsFullBleed: true),
-        new("charts", "Charts", "ScottPlot 5 ConvergenceMonitor, HistoryChart, FrequencyResponsePlot, HistogramChart, and WorkbenchPlot.", "docking-charts",
-            "WorkbenchUI.Wpf.Charts", "WorkbenchUI.Wpf.Charts", WorkbenchIcons.ChartLine,
-            ["Charts", "ConvergenceMonitor", "HistoryChart", "FrequencyResponsePlot", "HistogramChart", "WorkbenchPlot"],
-            _ => new ChartsPage(), IsFeatured: true, IsFullBleed: true),
-
-        // 3D Viewport (7)
-        new("viewport-3d", "Overview & Contours", "Hardware-accelerated FEM mesh viewer with scalar contour shading and camera presets.", "viewport-3d",
-            "WorkbenchUI.Wpf.Viewport3D", "WorkbenchUI.Wpf.Viewport3D", WorkbenchIcons.Cube,
-            ["3D", "Viewport", "FEM", "contour", "mesh", "camera"],
-            _ => new Viewport3DPage(), IsFeatured: true, IsFullBleed: true),
-        new("viewport-deformation", "Deformation", "Modal/static displacement amplification with undeformed wireframe reference overlay.", "viewport-3d",
-            "WorkbenchUI.Wpf.Viewport3D", "WorkbenchUI.Wpf.Viewport3D", WorkbenchIcons.Mesh,
-            ["3D", "deformation", "displacement", "mode", "warp"],
-            _ => new ViewportDeformationPage(), IsFullBleed: true),
-        new("viewport-section", "Section Cut", "Interactive clipping planes with capped interior scalar visualization.", "viewport-3d",
-            "WorkbenchUI.Wpf.Viewport3D", "WorkbenchUI.Wpf.Viewport3D", WorkbenchIcons.Section,
-            ["3D", "section", "clip", "slice", "plane"],
-            _ => new ViewportSectionPage(), IsFullBleed: true),
-        new("viewport-probe", "Probing & Annotations", "Raycast node/element picking, callout annotations, and min/max markers.", "viewport-3d",
-            "WorkbenchUI.Wpf.Viewport3D", "WorkbenchUI.Wpf.Viewport3D", WorkbenchIcons.Probe,
-            ["3D", "probe", "pick", "annotation", "callout"],
-            _ => new ViewportProbePage(), IsFullBleed: true),
-        new("viewport-glyphs", "Vector Glyphs", "Instanced 3D arrow fields for reaction forces, velocity vectors, and flux direction.", "viewport-3d",
-            "WorkbenchUI.Wpf.Viewport3D", "WorkbenchUI.Wpf.Viewport3D", WorkbenchIcons.Vector,
-            ["3D", "glyphs", "vectors", "arrows", "instancing"],
-            _ => new ViewportGlyphsPage(), IsFullBleed: true),
-        new("viewport-voxels", "Sparse Voxels", "Sparse voxel octree / volume grid rendering for topology optimization and CT data.", "viewport-3d",
-            "WorkbenchUI.Wpf.Viewport3D", "WorkbenchUI.Wpf.Viewport3D", WorkbenchIcons.Cube,
-            ["3D", "voxels", "topology", "sparse", "grid"],
-            _ => new ViewportVoxelsPage(), IsFullBleed: true),
-        new("viewport-benchmark", "Large-Mesh Benchmark", "Million-triangle GPU throughput benchmark with frame-time diagnostics.", "viewport-3d",
-            "WorkbenchUI.Wpf.Viewport3D", "WorkbenchUI.Wpf.Viewport3D", WorkbenchIcons.ChartBar,
-            ["3D", "benchmark", "performance", "fps", "throughput"],
-            _ => new ViewportBenchmarkPage(), IsFullBleed: true),
     ];
 
     /// <summary>Gets all navigable pages including Home, catalog pages, and Settings.</summary>

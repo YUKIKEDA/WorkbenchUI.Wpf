@@ -34,8 +34,6 @@ public partial class App : Application
                     }
                 }
 
-                var dockWindow = new DockingShellWindow();
-                dockWindow.ApplyTemplate();
                 Shutdown(0);
             }
             catch (Exception ex)

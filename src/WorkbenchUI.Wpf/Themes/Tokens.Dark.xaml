@@ -1,8 +1,8 @@
 <!--
     Dark theme color tokens (aligned with VS Dark).
     Layer 1: Semantic Colors (Wb.Color.Surface.*, etc.) - role-based color primitives.
-             Consumers that cannot use brushes directly (such as WorkbenchUI.Wpf.Docking
-             dock themes or WorkbenchUI.Wpf.Charts raster rendering) reference these via DynamicResource.
+             Consumers that cannot use brushes directly (such as third-party dock themes
+             or raster-based chart renderers) reference these via DynamicResource.
     Layer 2: Semantic Brushes (Wb.Brush.*).
     Styles must always reference the semantic layer via DynamicResource.
     Keep the key structure identical to Tokens.Light.xaml.

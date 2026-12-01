@@ -16,6 +16,7 @@ This document records the architectural, naming, packaging, and API decisions ma
      - `WorkbenchUI.Wpf.Viewport3D` (`Silk.NET` Direct3D 11 / D3D9Ex / DXGI)
   3. Ship `WorkbenchUI.Wpf.Gallery` as the interactive showcase sample. Domain-specific internal applications (`CaeStudio`, `CastingStudio`) are excluded from this repository.
 - **Consequences**: Consumers who only need themes and workbench controls do not pull SkiaSharp, AvalonDock, or Silk.NET native/managed bindings.
+- *(Partially superseded by ADR-09: `Charts`, `Docking`, and `Viewport3D` integrations moved out of `src/` into `samples/WorkbenchUI.Wpf.Demo`, leaving only the zero-dependency `WorkbenchUI.Wpf` library under `src/`.)*
 
 ---
 
@@ -97,6 +98,7 @@ This document records the architectural, naming, packaging, and API decisions ma
   - `WorkbenchUI.Wpf.Charts` depends on `ScottPlot.WPF` (MIT).
   - `WorkbenchUI.Wpf.Viewport3D` depends on `Silk.NET` (MIT).
   - `WorkbenchUI.Wpf.Docking` depends on `Dirkster.AvalonDock` and `Dirkster.AvalonDock.Themes.VS2013`, which are licensed under the **Microsoft Public License (Ms-PL)**. Document this clearly in `src/WorkbenchUI.Wpf.Docking/README.md` so downstream consumers can evaluate Ms-PL obligations separately from the MIT core.
+  - *(Partially superseded by ADR-09: `src/` now ships solely the zero-dependency MIT `WorkbenchUI.Wpf` package, while third-party dependencies including Ms-PL `Dirkster.AvalonDock` live only in `samples/WorkbenchUI.Wpf.Demo`.)*
 
 ---
 
@@ -120,3 +122,15 @@ This document records the architectural, naming, packaging, and API decisions ma
   - Author English source pages under `docs/` (so they remain directly readable in the Git repository) and host a bilingual **Docusaurus 3** site (`en` + `ja`) under `website/`, with Japanese translations under `website/i18n/ja/docusaurus-plugin-content-docs/current/`.
   - Keep `docs/design-decisions.md` in the repository as maintainer-facing documentation and intentionally **exclude** it from the public Docusaurus user site (`exclude: ['design-decisions.md']` in `website/docusaurus.config.ts`) so the published site focuses strictly on library consumers.
   - Automate strict link validation and GitHub Pages deployment via `.github/workflows/docs.yml`.
+  - *(Superseded by ADR-09: the Docusaurus site and static docs pages were retired in favor of `WorkbenchUI.Wpf.Gallery` as the live interactive catalog and concise READMEs.)*
+
+---
+
+## ADR-09: Pure Zero-Dependency Core Library & Integrated Demo App
+
+- **Status**: Accepted
+- **Context**: `WorkbenchUI.Wpf.Charts` (ScottPlot), `WorkbenchUI.Wpf.Docking` (AvalonDock / Ms-PL), and `WorkbenchUI.Wpf.Viewport3D` (Silk.NET Direct3D 11) represent domain-specific application integrations (plotting, multi-pane docking, 3D FEM/CAE rendering) rather than core WPF theme/UI primitives. Shipping them under `src/` coupled the repository's NuGet surface and `Gallery` to third-party packages and mixed licenses (Ms-PL). Meanwhile, a separate Docusaurus web site duplicated what the desktop `WorkbenchUI.Wpf.Gallery` app demonstrates natively and interactively.
+- **Decision**:
+  - **Core-only `src/`**: Keep only the zero-dependency MIT-licensed `src/WorkbenchUI.Wpf` library under `src/`, so `dotnet pack` produces a single dependency-free NuGet package.
+  - **Showcase Demo in `samples/WorkbenchUI.Wpf.Demo`**: Move the Charts, Docking, and Direct3D 11 Viewport3D implementations together with `DockingShellWindow`, `ChartsView`, and the seven 3D scenario views into `samples/WorkbenchUI.Wpf.Demo` as an integrated engineering desktop reference application, backed by a consolidated test project `tests/WorkbenchUI.Wpf.Demo.Tests`.
+  - **Purified `Gallery` as Live Documentation**: Restrict `samples/WorkbenchUI.Wpf.Gallery` to reference only `src/WorkbenchUI.Wpf`, remove the static `website/` Docusaurus site and `.github/workflows/docs.yml`, and consolidate essential installation, token, control catalog, and build instructions into `README.md`, `README.ja.md`, `src/WorkbenchUI.Wpf/README.md`, and `docs/design-decisions.md`.
