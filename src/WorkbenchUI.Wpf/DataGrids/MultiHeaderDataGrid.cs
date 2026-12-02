@@ -780,9 +780,9 @@ public class MultiHeaderDataGrid : Control
 
         var filler = new Border
         {
+            Background = Brushes.Transparent,
             BorderThickness = new Thickness(0, 0, 0, 1),
         };
-        filler.SetBinding(Border.BackgroundProperty, new Binding(nameof(HeaderBackground)) { Source = this });
         filler.SetBinding(Border.BorderBrushProperty, new Binding(nameof(HeaderBorderBrush)) { Source = this });
         Grid.SetRow(filler, 0);
         Grid.SetRowSpan(filler, maxDepth);
@@ -854,10 +854,10 @@ public class MultiHeaderDataGrid : Control
     {
         var border = new Border
         {
+            Background = Brushes.Transparent,
             BorderThickness = new Thickness(0, 0, 1, 1),
             SnapsToDevicePixels = true,
         };
-        border.SetBinding(Border.BackgroundProperty, new Binding(nameof(HeaderBackground)) { Source = this });
         border.SetBinding(Border.BorderBrushProperty, new Binding(nameof(HeaderBorderBrush)) { Source = this });
 
         var tip = !string.IsNullOrWhiteSpace(column.ToolTip)

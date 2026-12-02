@@ -14,6 +14,7 @@
         <Setter Property="AlternatingRowBackground" Value="{DynamicResource Wb.Brush.Surface.Alternate}" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Setter Property="UseLayoutRounding" Value="True" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type wb:MultiHeaderDataGrid}">
@@ -39,7 +40,9 @@
                                               Focusable="False"
                                               HorizontalScrollBarVisibility="Hidden"
                                               VerticalScrollBarVisibility="Hidden">
-                                    <Grid x:Name="PART_HeaderGrid" />
+                                    <Grid x:Name="PART_HeaderGrid"
+                                          UseLayoutRounding="True"
+                                          SnapsToDevicePixels="True" />
                                 </ScrollViewer>
 
                                 <Border Grid.Column="1"
