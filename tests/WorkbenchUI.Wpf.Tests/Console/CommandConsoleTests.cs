@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Threading;
 using WorkbenchUI.Wpf.Controls;
 using WorkbenchUI.Wpf.Theming;
 
@@ -125,6 +126,41 @@ public class CommandConsoleTests
                 Assert.IsType<ListBox>(console.Template.FindName("PART_OutputList", console));
                 Assert.IsType<TextBox>(console.Template.FindName("PART_InputTextBox", console));
                 Assert.IsAssignableFrom<ButtonBase>(console.Template.FindName("PART_SubmitButton", console));
+            }
+            finally
+            {
+                Application.Current.Resources.MergedDictionaries.Remove(theme);
+            }
+        });
+    }
+
+    [Fact]
+    public void Submit_WithRealizedListBoxAndAppendedOutput_DoesNotThrowItemContainerGeneratorError()
+    {
+        StaTestRunner.Run(() =>
+        {
+            var theme = new WorkbenchTheme();
+            Application.Current!.Resources.MergedDictionaries.Add(theme);
+            try
+            {
+                var console = new CommandConsole { Prompt = "cae> " };
+                console.AppendInfo("Ready.");
+                console.BeginInit();
+                console.EndInit();
+                console.Measure(new Size(600, 300));
+                console.Arrange(new Rect(0, 0, 600, 300));
+                console.UpdateLayout();
+
+                console.CommandSubmitted += (_, e) => console.AppendOutput($"Executed: {e.Command}");
+
+                console.InputText = "solve static";
+                Assert.True(console.Submit());
+
+                // Flush deferred Loaded-priority ScrollIntoView without throwing ItemContainerGenerator consistency errors.
+                console.Dispatcher.Invoke(() => { }, DispatcherPriority.Loaded);
+                console.UpdateLayout();
+
+                Assert.Equal(3, console.Entries.Count);
             }
             finally
             {

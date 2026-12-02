@@ -5,6 +5,7 @@ using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Threading;
 
 namespace WorkbenchUI.Wpf.Controls;
 
@@ -46,6 +47,7 @@ public class CommandConsole : Control
     private List<string>? _autoCompleteMatches;
     private int _autoCompleteIndex = -1;
     private bool _applyingInternalInput;
+    private bool _scrollPending;
 
     static CommandConsole()
     {
@@ -457,6 +459,17 @@ public class CommandConsole : Control
             Dispatcher.BeginInvoke(TrimExcessEntries);
         }
 
+        // Defer scrolling so ListBox's ItemContainerGenerator finishes handling CollectionChanged first.
+        if (AutoScroll && _outputList is not null && _entries.Count > 0 && !_scrollPending)
+        {
+            _scrollPending = true;
+            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, ScrollToLatestEntry);
+        }
+    }
+
+    private void ScrollToLatestEntry()
+    {
+        _scrollPending = false;
         if (AutoScroll && _outputList is not null && _entries.Count > 0)
         {
             _outputList.ScrollIntoView(_entries[^1]);
