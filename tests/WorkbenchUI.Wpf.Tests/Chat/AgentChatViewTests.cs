@@ -56,7 +56,7 @@ public class AgentChatViewTests
             Assert.Equal("Analyze stress", submitted);
             Assert.Equal(string.Empty, view.InputText);
             Assert.True(view.HasMessages);
-            var added = Assert.Single(view.Messages);
+            var added = Assert.Single(view.Messages!);
             Assert.Equal(AgentChatRole.User, added.Role);
             Assert.Equal("Analyze stress", added.Content);
 

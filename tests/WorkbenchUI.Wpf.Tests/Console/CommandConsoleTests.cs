@@ -31,7 +31,7 @@ public class CommandConsoleTests
             Assert.Equal("solve static", received);
             Assert.Equal(string.Empty, console.InputText);
             Assert.Equal(["solve static"], console.CommandHistory);
-            var echoed = Assert.Single(console.Entries);
+            var echoed = Assert.Single(console.Entries!);
             Assert.Equal(CommandConsoleEntryKind.Command, echoed.Kind);
             Assert.Equal("$ solve static", echoed.Text);
         });
@@ -100,7 +100,7 @@ public class CommandConsoleTests
             console.AppendWarning("3");
             console.AppendError("4");
 
-            Assert.Equal(3, console.Entries.Count);
+            Assert.Equal(3, console.Entries!.Count);
             Assert.Equal("2", console.Entries[0].Text);
             Assert.Equal(CommandConsoleEntryKind.Error, console.Entries[^1].Kind);
 
@@ -163,7 +163,7 @@ public class CommandConsoleTests
                 console.Dispatcher.Invoke(() => { }, DispatcherPriority.Loaded);
                 console.UpdateLayout();
 
-                Assert.Equal(3, console.Entries.Count);
+                Assert.Equal(3, console.Entries!.Count);
             }
             finally
             {

@@ -58,7 +58,7 @@ public partial class AgentChatViewPage : UserControl
         var tool = new AgentToolCall("inspect_model", AgentToolCallStatus.Running,
             arguments: $"{{\"query\":\"{e.Message}\"}}");
         assistant.ToolCalls.Add(tool);
-        ChatView.Messages.Add(assistant);
+        ChatView.Messages?.Add(assistant);
 
         try
         {
@@ -100,10 +100,10 @@ public partial class AgentChatViewPage : UserControl
     {
         _replyCts?.Cancel();
         ChatView.IsBusy = false;
-        ChatView.Messages.Clear();
+        ChatView.Messages?.Clear();
 
-        ChatView.Messages.Add(new AgentChatMessage(AgentChatRole.System, "Session attached to WingRib_Static_04.wbpj"));
-        ChatView.Messages.Add(new AgentChatMessage(AgentChatRole.User, "Where is the maximum stress concentration located?"));
+        ChatView.Messages?.Add(new AgentChatMessage(AgentChatRole.System, "Session attached to WingRib_Static_04.wbpj"));
+        ChatView.Messages?.Add(new AgentChatMessage(AgentChatRole.User, "Where is the maximum stress concentration located?"));
 
         var reply = new AgentChatMessage(
             AgentChatRole.Assistant,
@@ -113,13 +113,13 @@ public partial class AgentChatViewPage : UserControl
             AgentToolCallStatus.Succeeded,
             arguments: "{\"field\":\"von_mises\",\"top_k\":3}",
             result: "[{\"node\":14820,\"value_mpa\":298.4},{\"node\":14821,\"value_mpa\":291.7}]"));
-        ChatView.Messages.Add(reply);
+        ChatView.Messages?.Add(reply);
     }
 
     private void ClearChat_Click(object sender, RoutedEventArgs e)
     {
         _replyCts?.Cancel();
         ChatView.IsBusy = false;
-        ChatView.Messages.Clear();
+        ChatView.Messages?.Clear();
     }
 }
