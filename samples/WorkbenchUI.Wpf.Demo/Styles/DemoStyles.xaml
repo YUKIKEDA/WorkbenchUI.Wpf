@@ -8,12 +8,6 @@
         <Setter Property="Padding" Value="24,20,24,28" />
     </Style>
 
-    <Style x:Key="Demo.OptionLabel" TargetType="{x:Type TextBlock}">
-        <Setter Property="Foreground" Value="{DynamicResource Wb.Brush.Text.Secondary}" />
-        <Setter Property="FontSize" Value="{DynamicResource Wb.FontSize.S}" />
-        <Setter Property="Margin" Value="0,10,0,4" />
-    </Style>
-
     <Style x:Key="Demo.HintText" TargetType="{x:Type TextBlock}">
         <Setter Property="Foreground" Value="{DynamicResource Wb.Brush.Text.Secondary}" />
         <Setter Property="FontSize" Value="{DynamicResource Wb.FontSize.S}" />

@@ -1,3 +1,4 @@
+using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Globalization;
 using System.IO;
@@ -10,12 +11,19 @@ namespace WorkbenchUI.Wpf.Demo.Views;
 /// <summary>Pre-processing study setup view configuring geometry input, material, load, and allowable stress limits.</summary>
 public partial class StudySetupView : UserControl, INotifyPropertyChanged
 {
+    private const string DefaultGeometrySummary =
+        "Active assembly: PlateWithHole_Kirsch.step (Plate with Hole + Cylindrical Boss)";
+
     private bool _suppressNotifications;
     private double? _nominalLoadValue = ShellScenes.NominalStress;
 
     public StudySetupView()
     {
         InitializeComponent();
+        if (CadDropZone.SelectedPaths is not null)
+        {
+            CollectionChangedEventManager.AddHandler(CadDropZone.SelectedPaths, OnCadSelectionChanged);
+        }
     }
 
     /// <inheritdoc />
@@ -78,19 +86,22 @@ public partial class StudySetupView : UserControl, INotifyPropertyChanged
         }
     }
 
-    private void OnCadFilesDropped(object? sender, FilesDroppedEventArgs e)
+    private void OnCadSelectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
-        if (e.Paths.Count > 0)
-        {
-            GeometrySummaryText.Text = $"Loaded input file: {Path.GetFileName(e.Paths[0])} (mapped to parametric Kirsch plate study)";
-        }
+        var path = CadDropZone.SelectedPath;
+        GeometrySummaryText.Text = string.IsNullOrWhiteSpace(path)
+            ? DefaultGeometrySummary
+            : $"Loaded input file: {Path.GetFileName(path)} (mapped to parametric Kirsch plate study)";
 
-        NotifyParametersChanged();
+        if (!_suppressNotifications)
+        {
+            NotifyParametersChanged();
+        }
     }
 
     private void OnMaterialChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (!IsLoaded)
+        if (AllowableRangeBox is null)
         {
             return;
         }
@@ -101,6 +112,12 @@ public partial class StudySetupView : UserControl, INotifyPropertyChanged
             _suppressNotifications = true;
             try
             {
+                // Adjust lower bound before setting upper bound so AutoOrder does not swap values.
+                if (AllowableRangeBox.LowerValue is { } lo && lo > yieldMpa)
+                {
+                    AllowableRangeBox.LowerValue = 0.0;
+                }
+
                 AllowableRangeBox.UpperValue = yieldMpa;
             }
             finally
@@ -109,7 +126,10 @@ public partial class StudySetupView : UserControl, INotifyPropertyChanged
             }
         }
 
-        NotifyParametersChanged();
+        if (IsLoaded)
+        {
+            NotifyParametersChanged();
+        }
     }
 
     private void OnAllowableRangeChanged(object sender, RoutedEventArgs e)
@@ -129,7 +149,7 @@ public partial class StudySetupView : UserControl, INotifyPropertyChanged
         try
         {
             CadDropZone.Clear();
-            GeometrySummaryText.Text = "Active assembly: PlateWithHole_Kirsch.step (Plate with Hole + Cylindrical Boss)";
+            GeometrySummaryText.Text = DefaultGeometrySummary;
             MaterialCombo.SelectedIndex = 0;
             NominalLoadValue = ShellScenes.NominalStress;
             AllowableRangeBox.LowerValue = 0.0;

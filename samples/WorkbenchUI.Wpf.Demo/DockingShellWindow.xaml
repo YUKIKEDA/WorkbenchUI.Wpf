@@ -148,7 +148,7 @@
                                 SelectionChanged="OnWorkflowRailSelectionChanged">
                     <wb:ProcessRailItem x:Name="RailSetupItem" Content="1. Study Setup" State="Completed" Tag="Shell.Doc.Setup" />
                     <wb:ProcessRailItem x:Name="RailSolveItem" Content="2. Solver Monitor" State="Completed" Tag="Shell.Doc.Monitor" />
-                    <wb:ProcessRailItem x:Name="RailResults3DItem" Content="3. 3D Results" State="Current" Tag="Shell.Doc.Static" />
+                    <wb:ProcessRailItem x:Name="RailResults3DItem" Content="3. 3D Results" State="Completed" Tag="Shell.Doc.Static" />
                     <wb:ProcessRailItem x:Name="RailMatrixItem" Content="4. Load Matrix" State="Completed" Tag="Shell.Doc.Results" />
                 </wb:ProcessRail>
             </Border>
@@ -200,15 +200,15 @@
                         <!-- Center: Stage Documents + Bottom Interactive Dock -->
                         <adl:LayoutPanel Orientation="Vertical">
                             <adl:LayoutDocumentPane>
-                                <adl:LayoutDocument Title="Study Setup" ContentId="Shell.Doc.Setup">
+                                <adl:LayoutDocument Title="Study Setup" ContentId="Shell.Doc.Setup" CanClose="False">
                                     <views:StudySetupView x:Name="SetupView" />
                                 </adl:LayoutDocument>
 
-                                <adl:LayoutDocument Title="Solver &amp; Charts" ContentId="Shell.Doc.Monitor">
+                                <adl:LayoutDocument Title="Solver &amp; Charts" ContentId="Shell.Doc.Monitor" CanClose="False">
                                     <views:SolverMonitorView x:Name="MonitorView" />
                                 </adl:LayoutDocument>
 
-                                <adl:LayoutDocument Title="3D Static: Plate with Hole" ContentId="Shell.Doc.Static" IsSelected="True">
+                                <adl:LayoutDocument Title="3D Static: Plate with Hole" ContentId="Shell.Doc.Static" CanClose="False" IsSelected="True">
                                     <DockPanel x:Name="StaticDoc" Background="{DynamicResource Wb.Brush.Surface.Window}">
                                         <WrapPanel DockPanel.Dock="Top" Margin="8,6" ItemHeight="26">
                                             <TextBlock Text="Pick:" VerticalAlignment="Center" Margin="0,0,8,0" />
@@ -246,7 +246,7 @@
                                     </DockPanel>
                                 </adl:LayoutDocument>
 
-                                <adl:LayoutDocument Title="3D Transient: Cantilever Beam" ContentId="Shell.Doc.Transient">
+                                <adl:LayoutDocument Title="3D Transient: Cantilever Beam" ContentId="Shell.Doc.Transient" CanClose="False">
                                     <DockPanel x:Name="TransientDoc" Background="{DynamicResource Wb.Brush.Surface.Window}">
                                         <WrapPanel DockPanel.Dock="Top" Margin="8,6" ItemHeight="26">
                                             <wb:ToggleSwitch x:Name="AnimToggle" Content="Animate Vibration" />
@@ -267,7 +267,7 @@
                                     </DockPanel>
                                 </adl:LayoutDocument>
 
-                                <adl:LayoutDocument Title="Results Matrix" ContentId="Shell.Doc.Results">
+                                <adl:LayoutDocument Title="Results Matrix" ContentId="Shell.Doc.Results" CanClose="False">
                                     <views:ResultsMatrixView x:Name="ResultsView" />
                                 </adl:LayoutDocument>
                             </adl:LayoutDocumentPane>

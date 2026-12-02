@@ -13,6 +13,7 @@ public partial class ResultsMatrixView : UserControl
 {
     private readonly ObservableCollection<LoadCaseResult> _rows = [];
     private readonly ObservableCollection<MultiHeaderColumn> _columns = [];
+    private bool _isStale;
 
     public ResultsMatrixView()
     {
@@ -30,12 +31,13 @@ public partial class ResultsMatrixView : UserControl
     /// <summary>Gets the maximum von Mises stress across active load cases [MPa].</summary>
     public double PeakVonMises { get; private set; }
 
-    /// <summary>Gets the minimum safety factor across active load cases.</summary>
-    public double MinSafetyFactor { get; private set; } = double.PositiveInfinity;
+    /// <summary>Gets the minimum safety factor across active load cases (NaN when no cases are active).</summary>
+    public double MinSafetyFactor { get; private set; } = double.NaN;
 
     /// <summary>Marks rows as pending re-solve after upstream study parameters change.</summary>
     public void MarkStale()
     {
+        _isStale = true;
         foreach (var row in _rows)
         {
             row.Status = CaseStatus.Stale;
@@ -47,9 +49,13 @@ public partial class ResultsMatrixView : UserControl
     /// <summary>Recomputes scaled load-case stresses, displacements, statuses, and safety factors.</summary>
     public void Recalculate(double nominalStress, double allowableStress, bool solved)
     {
-        var scale = Math.Max(0.05, nominalStress / ShellScenes.NominalStress);
-        var yield = Math.Max(1.0, allowableStress);
+        var safeNominal = double.IsFinite(nominalStress) && nominalStress > 0 ? nominalStress : ShellScenes.NominalStress;
+        var safeAllowable = double.IsFinite(allowableStress) && allowableStress > 0 ? allowableStress : 350.0;
 
+        var scale = Math.Max(0.05, safeNominal / ShellScenes.NominalStress);
+        var yield = Math.Max(1.0, safeAllowable);
+
+        _isStale = !solved;
         foreach (var row in _rows)
         {
             row.Sigma1 = Math.Round(row.BaseSigma1 * scale, 1);
@@ -101,8 +107,10 @@ public partial class ResultsMatrixView : UserControl
         if (active.Count == 0)
         {
             PeakVonMises = 0.0;
-            MinSafetyFactor = double.PositiveInfinity;
-            SummaryText.Text = "No active load cases selected.";
+            MinSafetyFactor = double.NaN;
+            SummaryText.Text = _isStale
+                ? "No active load cases selected (parameters modified — run Solve)."
+                : "No active load cases selected.";
             MarginWarningBar.IsOpen = false;
             return;
         }
@@ -111,9 +119,11 @@ public partial class ResultsMatrixView : UserControl
         MinSafetyFactor = active.Min(r => r.SafetyFactor);
         var hasCritical = active.Any(r => r.IsCritical);
 
-        SummaryText.Text = string.Create(
-            CultureInfo.InvariantCulture,
-            $"Active Cases: {active.Count}/{_rows.Count} | Peak σ_vM = {PeakVonMises:0.0} MPa | Min Safety = {MinSafetyFactor:0.00}x");
+        SummaryText.Text = _isStale
+            ? $"Active Cases: {active.Count}/{_rows.Count} | Parameters modified — run Solve to refresh."
+            : string.Create(
+                CultureInfo.InvariantCulture,
+                $"Active Cases: {active.Count}/{_rows.Count} | Peak σ_vM = {PeakVonMises:0.0} MPa | Min Safety = {MinSafetyFactor:0.00}x");
         MarginWarningBar.IsOpen = hasCritical;
     }
 
@@ -308,7 +318,7 @@ public partial class ResultsMatrixView : UserControl
             }
         }
 
-        public bool IsCritical => SafetyFactor is > 0 and < 1.25;
+        public bool IsCritical => SafetyFactor is >= 0 and < 1.25;
 
         public event PropertyChangedEventHandler? PropertyChanged;
 

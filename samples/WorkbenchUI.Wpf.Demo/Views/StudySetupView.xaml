@@ -24,7 +24,6 @@
                                      AcceptExtensions=".step; .stp; .stl; .msh; .inp"
                                      Title="Drop CAD or mesh file here, or click to browse"
                                      Subtitle="Supports .step, .stl, .msh, .inp — changing input marks downstream results stale."
-                                     FilesDropped="OnCadFilesDropped"
                                      Height="124" />
                 </StackPanel>
             </Border>

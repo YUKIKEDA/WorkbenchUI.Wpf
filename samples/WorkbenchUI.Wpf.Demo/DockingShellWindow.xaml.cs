@@ -47,7 +47,9 @@ public partial class DockingShellWindow : WorkbenchWindow
     private ShellDocument? _activeViewportDocument;
     private bool _syncingSelection;
     private bool _syncingWorkflow;
+    private bool _isClosing;
     private CancellationTokenSource? _solveCts;
+    private Task? _activeSolveTask;
     private CancellationTokenSource? _chatCts;
     private double _lastSolvedStress = ShellScenes.NominalStress;
 
@@ -143,6 +145,7 @@ public partial class DockingShellWindow : WorkbenchWindow
         Loaded += (_, _) => _defaultLayout ??= DockLayout.SaveToString(Dock);
         Closed += (_, _) =>
         {
+            _isClosing = true;
             _solveCts?.Cancel();
             _chatCts?.Cancel();
         };
@@ -259,10 +262,32 @@ public partial class DockingShellWindow : WorkbenchWindow
 
     private async Task RunStudySolveAsync()
     {
+        if (_isClosing)
+        {
+            return;
+        }
+
+        var previousTask = _activeSolveTask;
         _solveCts?.Cancel();
         using var cts = new CancellationTokenSource();
         _solveCts = cts;
         var token = cts.Token;
+
+        if (previousTask is not null)
+        {
+            try
+            {
+                await previousTask;
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        }
+
+        if (_isClosing || !ReferenceEquals(_solveCts, cts) || token.IsCancellationRequested)
+        {
+            return;
+        }
 
         var nominalStress = SetupView.NominalStress;
         var allowableStress = SetupView.AllowableStressMax;
@@ -276,36 +301,52 @@ public partial class DockingShellWindow : WorkbenchWindow
             FormattableString.Invariant($"Solver started: NominalLoad={nominalStress:0.#} MPa, Allowable={allowableStress:0.#} MPa."));
 
         var converged = false;
+        var iterationTask = ExecuteResidualIterationsAsync(token);
+        _activeSolveTask = iterationTask;
         try
         {
-            converged = await Task.Run(() => ExecuteResidualIterations(token), token);
-            if (converged)
+            converged = await iterationTask;
+            if (converged && !_isClosing && ReferenceEquals(_solveCts, cts) && !token.IsCancellationRequested)
             {
                 ApplySolvedResults(nominalStress, allowableStress);
             }
         }
         catch (OperationCanceledException)
         {
-            _logBuffer.Append(LogLevel.Warning, "Solver run cancelled by user.");
-            StatusMessage.Text = "Solve cancelled";
-            MonitorView.SetSolvingState(false, "Cancelled");
-            Toasts.Show("Solver run cancelled.", ToastLevel.Warning);
+            if (!_isClosing && ReferenceEquals(_solveCts, cts))
+            {
+                _logBuffer.Append(LogLevel.Warning, "Solver run cancelled by user.");
+                StatusMessage.Text = "Solve cancelled";
+                MonitorView.SetSolvingState(false, "Cancelled");
+                if (IsLoaded)
+                {
+                    Toasts.Show("Solver run cancelled.", ToastLevel.Warning);
+                }
+            }
         }
         finally
         {
+            if (ReferenceEquals(_activeSolveTask, iterationTask))
+            {
+                _activeSolveTask = null;
+            }
+
             if (ReferenceEquals(_solveCts, cts))
             {
                 _solveCts = null;
-                SetSolvingUiState(false);
-                if (converged)
+                if (!_isClosing)
                 {
-                    MonitorView.SetSolvingState(false, $"Converged ({nominalStress:0.#} MPa)");
+                    SetSolvingUiState(false);
+                    if (converged)
+                    {
+                        MonitorView.SetSolvingState(false, $"Converged ({nominalStress:0.#} MPa)");
+                    }
                 }
             }
         }
     }
 
-    private bool ExecuteResidualIterations(CancellationToken token)
+    private async Task<bool> ExecuteResidualIterationsAsync(CancellationToken token)
     {
         var random = new Random(42);
         var disp = 1.0;
@@ -327,7 +368,7 @@ public partial class DockingShellWindow : WorkbenchWindow
                 return true;
             }
 
-            Thread.Sleep(24);
+            await Task.Delay(24, token);
         }
 
         return true;
@@ -350,17 +391,24 @@ public partial class DockingShellWindow : WorkbenchWindow
         RailResults3DItem.State = ProcessChapterState.Completed;
         RailMatrixItem.State = ProcessChapterState.Completed;
 
+        var sfLabel = FormatSafetyFactor(ResultsView.MinSafetyFactor);
         StatusMessage.Text = FormattableString.Invariant(
-            $"Converged — Peak σ_vM = {ResultsView.PeakVonMises:0.0} MPa, Min Safety = {ResultsView.MinSafetyFactor:0.00}x");
+            $"Converged — Peak σ_vM = {ResultsView.PeakVonMises:0.0} MPa, Min Safety = {sfLabel}");
 
         _logBuffer.Append(
             LogLevel.Info,
             FormattableString.Invariant(
-                $"Solve converged cleanly. Peak σ_vM={ResultsView.PeakVonMises:0.0} MPa, MinSafety={ResultsView.MinSafetyFactor:0.00}x."));
-        Toasts.Show(
-            $"Study converged (Peak {ResultsView.PeakVonMises:0.0} MPa, SF {ResultsView.MinSafetyFactor:0.00}x).",
-            ResultsView.MinSafetyFactor < 1.25 ? ToastLevel.Warning : ToastLevel.Success);
+                $"Solve converged cleanly. Peak σ_vM={ResultsView.PeakVonMises:0.0} MPa, MinSafety={sfLabel}."));
+        if (IsLoaded && !_isClosing)
+        {
+            Toasts.Show(
+                $"Study converged (Peak {ResultsView.PeakVonMises:0.0} MPa, SF {sfLabel}).",
+                ResultsView.MinSafetyFactor < 1.25 ? ToastLevel.Warning : ToastLevel.Success);
+        }
     }
+
+    private static string FormatSafetyFactor(double sf) =>
+        double.IsFinite(sf) ? string.Create(CultureInfo.InvariantCulture, $"{sf:0.00}x") : "N/A";
 
     private void SetSolvingUiState(bool isSolving)
     {
@@ -774,9 +822,12 @@ public partial class DockingShellWindow : WorkbenchWindow
         ReplConsole.AppendInfo("Engineering REPL ready. Type 'help' for study commands (Tab completes).");
     }
 
-    private async void OnReplCommandSubmitted(object? sender, CommandSubmittedEventArgs e)
+    private async void OnReplCommandSubmitted(object? sender, CommandSubmittedEventArgs e) =>
+        await ExecuteReplCommandAsync(e.Command);
+
+    internal async Task ExecuteReplCommandAsync(string commandText)
     {
-        var raw = e.Command.Trim();
+        var raw = commandText.Trim();
         var parts = raw.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length == 0)
         {
@@ -791,7 +842,7 @@ public partial class DockingShellWindow : WorkbenchWindow
 
             case "status":
                 ReplConsole.AppendOutput(FormattableString.Invariant(
-                    $"Study={StudyNameBox.Text} | Material={SetupView.SelectedMaterialName} | Load={_lastSolvedStress:0.#} MPa | Peakσ={ResultsView.PeakVonMises:0.0} MPa | MinSF={ResultsView.MinSafetyFactor:0.00}x"));
+                    $"Study={StudyNameBox.Text} | Material={SetupView.SelectedMaterialName} | Load={_lastSolvedStress:0.#} MPa | Peakσ={ResultsView.PeakVonMises:0.0} MPa | MinSF={FormatSafetyFactor(ResultsView.MinSafetyFactor)}"));
                 break;
 
             case "solve":
@@ -810,31 +861,43 @@ public partial class DockingShellWindow : WorkbenchWindow
                 break;
 
             case "load" when parts.Length >= 2 &&
-                           double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var mpa):
+                           double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var mpa) &&
+                           double.IsFinite(mpa) && mpa > 0:
                 SetupView.SetNominalStress(mpa);
                 MarkDownstreamStale();
                 ReplConsole.AppendOutput(FormattableString.Invariant($"Nominal load set to {SetupView.NominalStress:0.#} MPa (run 'solve' to update)."));
+                break;
+
+            case "load":
+                ReplConsole.AppendError("Usage: load <positive finite MPa> (e.g. 'load 150').");
                 break;
 
             case "pick" when parts.Length >= 2:
                 ApplyReplPickMode(parts[1]);
                 break;
 
-            case "section" when parts.Length >= 2:
+            case "section" when parts.Length >= 2 &&
+                              (string.Equals(parts[1], "on", StringComparison.OrdinalIgnoreCase) ||
+                               string.Equals(parts[1], "off", StringComparison.OrdinalIgnoreCase)):
                 RibbonSectionToggle.IsChecked = string.Equals(parts[1], "on", StringComparison.OrdinalIgnoreCase);
                 ReplConsole.AppendOutput($"Section cut {(RibbonSectionToggle.IsChecked == true ? "enabled" : "disabled")}.");
                 break;
 
-            case "theme" when parts.Length >= 2:
-                if (string.Equals(parts[1], "light", StringComparison.OrdinalIgnoreCase))
-                {
-                    ThemeManager.SetTheme(WorkbenchThemeVariant.Light);
-                }
-                else if (string.Equals(parts[1], "dark", StringComparison.OrdinalIgnoreCase))
-                {
-                    ThemeManager.SetTheme(WorkbenchThemeVariant.Dark);
-                }
+            case "section":
+                ReplConsole.AppendError("Usage: section <on|off>.");
+                break;
+
+            case "theme" when parts.Length >= 2 &&
+                            (string.Equals(parts[1], "light", StringComparison.OrdinalIgnoreCase) ||
+                             string.Equals(parts[1], "dark", StringComparison.OrdinalIgnoreCase)):
+                ThemeManager.SetTheme(string.Equals(parts[1], "light", StringComparison.OrdinalIgnoreCase)
+                    ? WorkbenchThemeVariant.Light
+                    : WorkbenchThemeVariant.Dark);
                 ReplConsole.AppendOutput($"Theme switched to {ThemeManager.CurrentTheme}.");
+                break;
+
+            case "theme":
+                ReplConsole.AppendError("Usage: theme <dark|light>.");
                 break;
 
             case "clear":
@@ -884,10 +947,6 @@ public partial class DockingShellWindow : WorkbenchWindow
             "Explain hole stress concentration",
             "Recommend next load step",
         ];
-
-        AssistantChat.Messages?.Add(new AgentChatMessage(
-            AgentChatRole.System,
-            "Connected to active study PlateWithHole_Static_01. Ask about stress margins, convergence, or load cases."));
     }
 
     private async void OnAssistantMessageSubmitted(object? sender, AgentMessageSubmittedEventArgs e)
@@ -912,14 +971,17 @@ public partial class DockingShellWindow : WorkbenchWindow
         try
         {
             await Task.Delay(220, token);
+            var sfText = FormatSafetyFactor(ResultsView.MinSafetyFactor);
             tool.Result = FormattableString.Invariant(
-                $"peak_vm={ResultsView.PeakVonMises:0.0} MPa, min_sf={ResultsView.MinSafetyFactor:0.00}x, material={SetupView.SelectedMaterialName}");
+                $"peak_vm={ResultsView.PeakVonMises:0.0} MPa, min_sf={sfText}, material={SetupView.SelectedMaterialName}");
             tool.Status = AgentToolCallStatus.Succeeded;
 
-            var summary = ResultsView.MinSafetyFactor < 1.25
-                ? $"Peak von Mises stress is {ResultsView.PeakVonMises:0.0} MPa (Min Safety Factor {ResultsView.MinSafetyFactor:0.00}x < 1.25 threshold). " +
-                  "Consider switching to Titanium Ti-6Al-4V or lowering nominal load in Study Setup."
-                : $"All active load cases meet the margin criteria (Peak {ResultsView.PeakVonMises:0.0} MPa, Min Safety Factor {ResultsView.MinSafetyFactor:0.00}x).";
+            var summary = !double.IsFinite(ResultsView.MinSafetyFactor)
+                ? "No active load cases are currently enabled in Results Matrix."
+                : ResultsView.MinSafetyFactor < 1.25
+                    ? $"Peak von Mises stress is {ResultsView.PeakVonMises:0.0} MPa (Min Safety Factor {sfText} < 1.25 threshold). " +
+                      "Consider switching to Titanium Ti-6Al-4V or lowering nominal load in Study Setup."
+                    : $"All active load cases meet the margin criteria (Peak {ResultsView.PeakVonMises:0.0} MPa, Min Safety Factor {sfText}).";
 
             foreach (var chunk in summary.Chunk(32))
             {
@@ -929,8 +991,12 @@ public partial class DockingShellWindow : WorkbenchWindow
         }
         catch (OperationCanceledException)
         {
-            tool.Status = AgentToolCallStatus.Failed;
-            tool.Result = "Cancelled";
+            if (tool.Status == AgentToolCallStatus.Running)
+            {
+                tool.Status = AgentToolCallStatus.Failed;
+                tool.Result = "Cancelled";
+            }
+
             reply.AppendDelta("\n[Cancelled]");
         }
         finally
@@ -951,8 +1017,12 @@ public partial class DockingShellWindow : WorkbenchWindow
     private void OnStudyNameCommitted(object sender, RoutedEventArgs e)
     {
         var name = string.IsNullOrWhiteSpace(StudyNameBox.Text) ? "Untitled_Study" : StudyNameBox.Text.Trim();
+        StudyNameBox.Text = name;
         _logBuffer.Append(LogLevel.Info, $"Study renamed to '{name}'.");
-        Toasts.Show($"Study renamed to '{name}'.", ToastLevel.Info);
+        if (IsLoaded && !_isClosing)
+        {
+            Toasts.Show($"Study renamed to '{name}'.", ToastLevel.Info);
+        }
     }
 
     private void OnSaveLayout(object sender, RoutedEventArgs e)
