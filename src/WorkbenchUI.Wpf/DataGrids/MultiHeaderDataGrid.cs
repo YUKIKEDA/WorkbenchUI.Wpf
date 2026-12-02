@@ -50,6 +50,7 @@ public class MultiHeaderDataGrid : Control
     private int _batchUpdateDepth;
     private string? _sortMemberPath;
     private ListSortDirection? _sortDirection;
+    private Type? _lastItemType;
 
     static MultiHeaderDataGrid()
     {
@@ -229,7 +230,10 @@ public class MultiHeaderDataGrid : Control
     /// <summary>Identifies the <see cref="MinRowHeight"/> dependency property.</summary>
     public static readonly DependencyProperty MinRowHeightProperty = DependencyProperty.Register(
         nameof(MinRowHeight), typeof(double), typeof(MultiHeaderDataGrid),
-        new PropertyMetadata(24.0));
+        new PropertyMetadata(24.0, null, CoerceMinRowHeight));
+
+    private static object CoerceMinRowHeight(DependencyObject d, object baseValue) =>
+        baseValue is double v && double.IsFinite(v) && v >= 0 ? v : 0.0;
 
     /// <summary>Gets or sets the minimum row height.</summary>
     public double MinRowHeight
@@ -448,13 +452,19 @@ public class MultiHeaderDataGrid : Control
         grid._sortMemberPath = null;
         grid._sortDirection = null;
 
-        if (grid._dataGrid is not null)
+        if (grid._dataGrid is null)
         {
-            grid._dataGrid.ItemsSource = e.NewValue as IEnumerable;
-            if (grid.AutoGenerateCellTemplates)
-            {
-                grid.RebuildStructure();
-            }
+            return;
+        }
+
+        var nextItemType = GetItemType(e.NewValue as IEnumerable);
+        if (grid.AutoGenerateCellTemplates || !ReferenceEquals(grid._lastItemType, nextItemType))
+        {
+            grid.RebuildStructure();
+        }
+        else
+        {
+            grid.UpdateSortIndicators();
         }
     }
 
@@ -560,6 +570,12 @@ public class MultiHeaderDataGrid : Control
 
     private void OnInnerDataGridSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        // Ignore bubbled SelectionChanged events from cell editors such as auto-generated ComboBoxes.
+        if (!ReferenceEquals(e.OriginalSource, _dataGrid))
+        {
+            return;
+        }
+
         e.Handled = true;
         RaiseEvent(new SelectionChangedEventArgs(SelectionChangedEvent, e.RemovedItems, e.AddedItems));
     }
@@ -576,7 +592,6 @@ public class MultiHeaderDataGrid : Control
         {
             ClearHeaderGridBindings();
 
-            _dataGrid.ItemsSource = ItemsSource;
             var leaves = GetVisibleLeafColumns();
             BuildDataGridColumns(leaves);
             BuildHeaderGrid(leaves);
@@ -609,26 +624,38 @@ public class MultiHeaderDataGrid : Control
     }
 
     private static void CollectVisibleLeaves(
-        IEnumerable<MultiHeaderColumn> source, List<MultiHeaderColumn> leaves, HashSet<MultiHeaderColumn> visited)
+        IEnumerable<MultiHeaderColumn> source, List<MultiHeaderColumn> leaves, HashSet<MultiHeaderColumn> ancestors)
     {
         foreach (var col in source)
         {
-            if (col is null || !visited.Add(col))
+            if (col is null || !ancestors.Add(col))
             {
                 continue;
             }
 
-            if (col.IsGroup && col.IsExpanded)
+            try
             {
-                CollectVisibleLeaves(col.Children, leaves, visited);
+                if (col.IsGroup && col.IsExpanded)
+                {
+                    var beforeCount = leaves.Count;
+                    CollectVisibleLeaves(col.Children, leaves, ancestors);
+                    if (leaves.Count == beforeCount)
+                    {
+                        leaves.Add(col);
+                    }
+                }
+                else if (col.IsGroup)
+                {
+                    leaves.Add(col.GetCollapsedLeaf());
+                }
+                else
+                {
+                    leaves.Add(col);
+                }
             }
-            else if (col.IsGroup)
+            finally
             {
-                leaves.Add(col.GetCollapsedLeaf());
-            }
-            else
-            {
-                leaves.Add(col);
+                ancestors.Remove(col);
             }
         }
     }
@@ -642,22 +669,28 @@ public class MultiHeaderDataGrid : Control
 
         _dataGrid.Columns.Clear();
 
-        var itemType = AutoGenerateCellTemplates ? GetItemType(ItemsSource) : null;
+        var itemType = GetItemType(ItemsSource);
+        _lastItemType = itemType;
+
         foreach (var leaf in leaves)
         {
-            var effectiveReadOnly = leaf.IsReadOnly ?? IsReadOnly;
+            var resolvedProperty = itemType is not null ? ResolvePropertyInfo(itemType, leaf.BindingPath) : null;
+            var isGetOnly = resolvedProperty is not null &&
+                            (!resolvedProperty.CanWrite || resolvedProperty.SetMethod is not { IsPublic: true });
+            var effectiveReadOnly = (leaf.IsReadOnly ?? IsReadOnly) || isGetOnly;
             DataGridColumn column;
 
-            if (leaf.CellTemplate is not null)
+            if (leaf.CellTemplate is not null || leaf.CellEditingTemplate is not null)
             {
                 column = new DataGridTemplateColumn
                 {
-                    CellTemplate = leaf.CellTemplate,
+                    CellTemplate = leaf.CellTemplate ?? CreateDefaultTextDisplayTemplate(leaf),
                     CellEditingTemplate = leaf.CellEditingTemplate,
                 };
             }
-            else if (itemType is not null &&
-                     TryCreateAutoTemplate(itemType, leaf.BindingPath, effectiveReadOnly) is { } autoTemplate)
+            else if (AutoGenerateCellTemplates &&
+                     resolvedProperty is not null &&
+                     TryCreateAutoTemplate(resolvedProperty.PropertyType, leaf.BindingPath, effectiveReadOnly) is { } autoTemplate)
             {
                 column = new DataGridTemplateColumn
                 {
@@ -693,6 +726,32 @@ public class MultiHeaderDataGrid : Control
 
             _dataGrid.Columns.Add(column);
         }
+    }
+
+    private static DataTemplate CreateDefaultTextDisplayTemplate(MultiHeaderColumn column)
+    {
+        var factory = new FrameworkElementFactory(typeof(TextBlock));
+        factory.SetValue(VerticalAlignmentProperty, VerticalAlignment.Center);
+        factory.SetValue(MarginProperty, new Thickness(6, 0, 6, 0));
+        factory.SetValue(TextBlock.TextAlignmentProperty, column.TextAlignment);
+        factory.SetValue(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis);
+
+        if (!string.IsNullOrWhiteSpace(column.BindingPath))
+        {
+            factory.SetBinding(TextBlock.TextProperty, new Binding(column.BindingPath)
+            {
+                Mode = BindingMode.OneWay,
+                StringFormat = column.StringFormat,
+            });
+        }
+        else
+        {
+            factory.SetValue(TextBlock.TextProperty, column.Header);
+        }
+
+        var template = new DataTemplate { VisualTree = factory };
+        template.Seal();
+        return template;
     }
 
     private Style CreateAlignedElementTextStyle(TextAlignment alignment)
@@ -767,13 +826,14 @@ public class MultiHeaderDataGrid : Control
 
         if (_columns is not null)
         {
+            var itemType = GetItemType(ItemsSource);
             var startColumn = 0;
-            var visited = new HashSet<MultiHeaderColumn>();
+            var ancestors = new HashSet<MultiHeaderColumn>();
             foreach (var col in _columns)
             {
                 if (col is not null)
                 {
-                    startColumn = AddHeaderCellRecursive(col, 0, startColumn, maxDepth, visited);
+                    startColumn = AddHeaderCellRecursive(col, 0, startColumn, maxDepth, ancestors, itemType);
                 }
             }
         }
@@ -791,66 +851,86 @@ public class MultiHeaderDataGrid : Control
     }
 
     private int AddHeaderCellRecursive(
-        MultiHeaderColumn column, int level, int startColumn, int maxDepth, HashSet<MultiHeaderColumn> visited)
+        MultiHeaderColumn column, int level, int startColumn, int maxDepth, HashSet<MultiHeaderColumn> ancestors, Type? itemType)
     {
-        if (_headerGrid is null || !visited.Add(column))
+        if (_headerGrid is null || !ancestors.Add(column))
         {
             return startColumn;
         }
 
-        if (column.IsGroup && !column.IsExpanded)
+        try
         {
-            var groupCell = CreateHeaderCell(column, actsAsLeaf: false, leafIndex: -1);
-            Grid.SetRow(groupCell, level);
-            Grid.SetColumn(groupCell, startColumn);
-            Grid.SetColumnSpan(groupCell, 1);
-            Grid.SetRowSpan(groupCell, level + 1 < maxDepth ? 1 : Math.Max(1, maxDepth - level));
-            _headerGrid.Children.Add(groupCell);
-
-            if (level + 1 < maxDepth)
+            if (column.IsGroup && !column.IsExpanded)
             {
-                var leaf = column.GetCollapsedLeaf();
-                var leafCell = CreateHeaderCell(leaf, actsAsLeaf: true, leafIndex: startColumn);
-                Grid.SetRow(leafCell, level + 1);
-                Grid.SetColumn(leafCell, startColumn);
-                Grid.SetColumnSpan(leafCell, 1);
-                Grid.SetRowSpan(leafCell, Math.Max(1, maxDepth - (level + 1)));
-                _headerGrid.Children.Add(leafCell);
+                var groupCell = CreateHeaderCell(column, actsAsLeaf: false, leafIndex: -1, itemType);
+                Grid.SetRow(groupCell, level);
+                Grid.SetColumn(groupCell, startColumn);
+                Grid.SetColumnSpan(groupCell, 1);
+                Grid.SetRowSpan(groupCell, level + 1 < maxDepth ? 1 : Math.Max(1, maxDepth - level));
+                _headerGrid.Children.Add(groupCell);
+
+                if (level + 1 < maxDepth)
+                {
+                    var leaf = column.GetCollapsedLeaf();
+                    var leafCell = CreateHeaderCell(leaf, actsAsLeaf: true, leafIndex: startColumn, itemType);
+                    Grid.SetRow(leafCell, level + 1);
+                    Grid.SetColumn(leafCell, startColumn);
+                    Grid.SetColumnSpan(leafCell, 1);
+                    Grid.SetRowSpan(leafCell, Math.Max(1, maxDepth - (level + 1)));
+                    _headerGrid.Children.Add(leafCell);
+                }
+
+                return startColumn + 1;
             }
 
+            if (column.IsGroup && column.IsExpanded)
+            {
+                var before = startColumn;
+                var nextColumn = startColumn;
+                foreach (var child in column.Children)
+                {
+                    if (child is not null)
+                    {
+                        nextColumn = AddHeaderCellRecursive(child, level + 1, nextColumn, maxDepth, ancestors, itemType);
+                    }
+                }
+
+                if (nextColumn > before)
+                {
+                    var groupCell = CreateHeaderCell(column, actsAsLeaf: false, leafIndex: -1, itemType);
+                    Grid.SetRow(groupCell, level);
+                    Grid.SetColumn(groupCell, before);
+                    Grid.SetColumnSpan(groupCell, nextColumn - before);
+                    Grid.SetRowSpan(groupCell, 1);
+                    _headerGrid.Children.Add(groupCell);
+                    return nextColumn;
+                }
+
+                // Fallback when all children were ancestor-cycle references: render as single leaf.
+                var fallbackCell = CreateHeaderCell(column, actsAsLeaf: true, leafIndex: startColumn, itemType);
+                Grid.SetRow(fallbackCell, level);
+                Grid.SetColumn(fallbackCell, startColumn);
+                Grid.SetColumnSpan(fallbackCell, 1);
+                Grid.SetRowSpan(fallbackCell, Math.Max(1, maxDepth - level));
+                _headerGrid.Children.Add(fallbackCell);
+                return startColumn + 1;
+            }
+
+            var cell = CreateHeaderCell(column, actsAsLeaf: true, leafIndex: startColumn, itemType);
+            Grid.SetRow(cell, level);
+            Grid.SetColumn(cell, startColumn);
+            Grid.SetColumnSpan(cell, 1);
+            Grid.SetRowSpan(cell, Math.Max(1, maxDepth - level));
+            _headerGrid.Children.Add(cell);
             return startColumn + 1;
         }
-
-        var actsAsLeaf = !column.IsGroup;
-        var span = column.IsGroup ? column.GetVisibleLeafCount() : 1;
-        var rowSpan = actsAsLeaf ? Math.Max(1, maxDepth - level) : 1;
-
-        var cell = CreateHeaderCell(column, actsAsLeaf, actsAsLeaf ? startColumn : -1);
-        Grid.SetRow(cell, level);
-        Grid.SetColumn(cell, startColumn);
-        Grid.SetColumnSpan(cell, Math.Max(span, 1));
-        Grid.SetRowSpan(cell, rowSpan);
-        _headerGrid.Children.Add(cell);
-
-        if (column.IsGroup && column.IsExpanded)
+        finally
         {
-            foreach (var child in column.Children)
-            {
-                if (child is not null)
-                {
-                    startColumn = AddHeaderCellRecursive(child, level + 1, startColumn, maxDepth, visited);
-                }
-            }
+            ancestors.Remove(column);
         }
-        else
-        {
-            startColumn += Math.Max(span, 1);
-        }
-
-        return startColumn;
     }
 
-    private UIElement CreateHeaderCell(MultiHeaderColumn column, bool actsAsLeaf, int leafIndex)
+    private UIElement CreateHeaderCell(MultiHeaderColumn column, bool actsAsLeaf, int leafIndex, Type? itemType)
     {
         var border = new Border
         {
@@ -873,7 +953,11 @@ public class MultiHeaderDataGrid : Control
         var contentContainer = new Grid();
         var sortPath = GetSortPath(column);
         var canToggleGroup = column.IsGroup && column.IsCollapsible;
-        var canSortLeaf = actsAsLeaf && CanUserSortColumns && column.CanUserSort && !string.IsNullOrEmpty(sortPath);
+        var canSortLeaf = actsAsLeaf &&
+                          CanUserSortColumns &&
+                          column.CanUserSort &&
+                          !string.IsNullOrEmpty(sortPath) &&
+                          IsSortableProperty(itemType, sortPath);
 
         UIElement mainContent;
         Path? sortIndicator = null;
@@ -960,7 +1044,12 @@ public class MultiHeaderDataGrid : Control
         }
         else
         {
-            contentContainer.Margin = new Thickness(8, 4, 8, 4);
+            // Apply padding on mainContent so the right-edge resize Thumb stays flush with the cell border.
+            if (mainContent is FrameworkElement fe)
+            {
+                fe.Margin = new Thickness(8, 4, 8, 4);
+            }
+
             contentContainer.Children.Add(mainContent);
         }
 
@@ -1106,11 +1195,23 @@ public class MultiHeaderDataGrid : Control
             ? ListSortDirection.Descending
             : ListSortDirection.Ascending;
 
-        view.SortDescriptions.Clear();
-        view.SortDescriptions.Add(new SortDescription(sortMemberPath, nextDirection));
+        var previous = view.SortDescriptions.ToArray();
+        try
+        {
+            view.SortDescriptions.Clear();
+            view.SortDescriptions.Add(new SortDescription(sortMemberPath, nextDirection));
+            _sortMemberPath = sortMemberPath;
+            _sortDirection = nextDirection;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
+        {
+            view.SortDescriptions.Clear();
+            foreach (var desc in previous)
+            {
+                view.SortDescriptions.Add(desc);
+            }
+        }
 
-        _sortMemberPath = sortMemberPath;
-        _sortDirection = nextDirection;
         UpdateSortIndicators();
     }
 
@@ -1216,7 +1317,9 @@ public class MultiHeaderDataGrid : Control
 
     private void OnPreviewMouseWheel(object sender, MouseWheelEventArgs e)
     {
-        if (Keyboard.Modifiers != ModifierKeys.Shift || _dataGridScrollViewer is null)
+        if (Keyboard.Modifiers != ModifierKeys.Shift ||
+            _dataGridScrollViewer is null ||
+            _dataGridScrollViewer.ScrollableWidth <= 0)
         {
             return;
         }
@@ -1227,28 +1330,60 @@ public class MultiHeaderDataGrid : Control
         e.Handled = true;
     }
 
-    private static DataTemplate? TryCreateAutoTemplate(Type itemType, string? bindingPath, bool isReadOnly)
+    private static bool IsSortableProperty(Type? itemType, string sortPath)
+    {
+        if (itemType is null)
+        {
+            return true;
+        }
+
+        var prop = ResolvePropertyInfo(itemType, sortPath);
+        if (prop is null)
+        {
+            return true;
+        }
+
+        var underlying = Nullable.GetUnderlyingType(prop.PropertyType) ?? prop.PropertyType;
+        if (typeof(ImageSource).IsAssignableFrom(underlying))
+        {
+            return false;
+        }
+
+        if (typeof(IComparable).IsAssignableFrom(underlying))
+        {
+            return true;
+        }
+
+        foreach (var iface in underlying.GetInterfaces())
+        {
+            if (iface.IsGenericType && iface.GetGenericTypeDefinition() == typeof(IComparable<>))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static DataTemplate? TryCreateAutoTemplate(Type propType, string? bindingPath, bool isReadOnly)
     {
         if (string.IsNullOrWhiteSpace(bindingPath))
         {
             return null;
         }
 
-        var propType = ResolvePropertyType(itemType, bindingPath);
-        if (propType is null)
+        var underlying = Nullable.GetUnderlyingType(propType);
+        var effectiveType = underlying ?? propType;
+        var isNullable = underlying is not null;
+
+        if (effectiveType == typeof(bool))
         {
-            return null;
+            return CreateCheckTemplate(bindingPath, isReadOnly, isNullable);
         }
 
-        var underlying = Nullable.GetUnderlyingType(propType) ?? propType;
-        if (underlying == typeof(bool))
+        if (effectiveType.IsEnum)
         {
-            return CreateCheckTemplate(bindingPath, isReadOnly);
-        }
-
-        if (underlying.IsEnum)
-        {
-            return CreateEnumComboTemplate(bindingPath, underlying, isReadOnly);
+            return CreateEnumComboTemplate(bindingPath, effectiveType, isReadOnly, isNullable);
         }
 
         if (typeof(ImageSource).IsAssignableFrom(propType))
@@ -1259,9 +1394,16 @@ public class MultiHeaderDataGrid : Control
         return null;
     }
 
-    private static Type? ResolvePropertyType(Type rootType, string bindingPath)
+    private static PropertyInfo? ResolvePropertyInfo(Type rootType, string? bindingPath)
     {
+        if (string.IsNullOrWhiteSpace(bindingPath))
+        {
+            return null;
+        }
+
         var current = rootType;
+        PropertyInfo? resolved = null;
+
         foreach (var segment in bindingPath.Split('.'))
         {
             if (string.IsNullOrWhiteSpace(segment))
@@ -1269,20 +1411,50 @@ public class MultiHeaderDataGrid : Control
                 return null;
             }
 
-            var prop = current.GetProperty(segment, BindingFlags.Public | BindingFlags.Instance);
-            if (prop is null)
+            resolved = FindPropertyOnTypeHierarchy(current, segment);
+            if (resolved is null)
             {
                 return null;
             }
 
-            current = prop.PropertyType;
+            current = resolved.PropertyType;
         }
 
-        return current;
+        return resolved;
+    }
+
+    private static PropertyInfo? FindPropertyOnTypeHierarchy(Type type, string propertyName)
+    {
+        const BindingFlags flags = BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly;
+        for (var current = type; current is not null; current = current.BaseType)
+        {
+            if (current.GetProperty(propertyName, flags) is { } prop)
+            {
+                return prop;
+            }
+        }
+
+        if (type.IsInterface)
+        {
+            foreach (var iface in type.GetInterfaces())
+            {
+                if (iface.GetProperty(propertyName, flags) is { } ifaceProp)
+                {
+                    return ifaceProp;
+                }
+            }
+        }
+
+        return null;
     }
 
     private static Type? GetItemType(IEnumerable? source)
     {
+        while (source is ICollectionView collectionView)
+        {
+            source = collectionView.SourceCollection;
+        }
+
         if (source is null)
         {
             return null;
@@ -1318,12 +1490,17 @@ public class MultiHeaderDataGrid : Control
         return null;
     }
 
-    private static DataTemplate CreateCheckTemplate(string path, bool isReadOnly)
+    private static DataTemplate CreateCheckTemplate(string path, bool isReadOnly, bool isNullable)
     {
         var factory = new FrameworkElementFactory(typeof(CheckBox));
         factory.SetValue(HorizontalAlignmentProperty, HorizontalAlignment.Center);
         factory.SetValue(VerticalAlignmentProperty, VerticalAlignment.Center);
         factory.SetValue(IsEnabledProperty, !isReadOnly);
+        if (isNullable)
+        {
+            factory.SetValue(ToggleButton.IsThreeStateProperty, true);
+        }
+
         factory.SetBinding(ToggleButton.IsCheckedProperty, new Binding(path)
         {
             Mode = isReadOnly ? BindingMode.OneWay : BindingMode.TwoWay,
@@ -1334,10 +1511,24 @@ public class MultiHeaderDataGrid : Control
         return template;
     }
 
-    private static DataTemplate CreateEnumComboTemplate(string path, Type enumType, bool isReadOnly)
+    private static DataTemplate CreateEnumComboTemplate(string path, Type enumType, bool isReadOnly, bool isNullable)
     {
+        var values = Enum.GetValues(enumType);
+        IEnumerable itemsSource;
+        if (isNullable)
+        {
+            var list = new object?[values.Length + 1];
+            list[0] = null;
+            Array.Copy(values, 0, list, 1, values.Length);
+            itemsSource = list;
+        }
+        else
+        {
+            itemsSource = values;
+        }
+
         var factory = new FrameworkElementFactory(typeof(ComboBox));
-        factory.SetValue(ItemsControl.ItemsSourceProperty, Enum.GetValues(enumType));
+        factory.SetValue(ItemsControl.ItemsSourceProperty, itemsSource);
         factory.SetValue(VerticalAlignmentProperty, VerticalAlignment.Center);
         factory.SetValue(MarginProperty, new Thickness(2));
         factory.SetValue(IsEnabledProperty, !isReadOnly);

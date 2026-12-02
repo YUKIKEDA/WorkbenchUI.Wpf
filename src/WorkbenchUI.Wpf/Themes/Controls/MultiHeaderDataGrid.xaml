@@ -53,6 +53,8 @@
 
                             <DataGrid x:Name="PART_DataGrid"
                                       Grid.Row="1"
+                                      Background="{TemplateBinding Background}"
+                                      Foreground="{TemplateBinding Foreground}"
                                       BorderThickness="0"
                                       AutoGenerateColumns="False"
                                       HeadersVisibility="None"

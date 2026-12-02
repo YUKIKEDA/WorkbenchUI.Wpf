@@ -93,7 +93,7 @@
                                         IsReadOnly="True"
                                         RowHeight="26">
                     <wb:MultiHeaderDataGrid.Columns>
-                        <wb:MultiHeaderColumn Header="Probe ID" BindingPath="ProbeId" Width="88" IsCollapsible="False" />
+                        <wb:MultiHeaderColumn Header="Probe ID" BindingPath="ProbeId" Width="88" />
                         <wb:MultiHeaderColumn Header="Coordinates [mm]">
                             <wb:MultiHeaderColumn Header="X" BindingPath="X" StringFormat="F1" TextAlignment="Right" Width="76" />
                             <wb:MultiHeaderColumn Header="Y" BindingPath="Y" StringFormat="F1" TextAlignment="Right" Width="76" />

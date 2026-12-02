@@ -30,6 +30,21 @@ public class MultiHeaderDataGridTests
         public ImageSource? Icon { get; set; }
     }
 
+    private class BaseShadowRow
+    {
+        public object Value { get; set; } = "base";
+    }
+
+    private sealed class DerivedShadowRow : BaseShadowRow
+    {
+        public new string Value => "derived";
+        public string ReadOnlyId { get; } = "RO-1";
+        public bool IsComputedFlag => true;
+        public bool? NullableCheck { get; set; }
+        public MaterialKind? NullableKind { get; set; }
+        public object NonComparableObj { get; set; } = new();
+    }
+
     private sealed class ColumnsHost : INotifyPropertyChanged
     {
         private ObservableCollection<MultiHeaderColumn>? _columns =
@@ -132,15 +147,11 @@ public class MultiHeaderDataGridTests
                 // 1 ID (RowSpan=2) + 1 Metrics (ColSpan=2) + 2 leaf headers + 1 trailing filler = 5 borders
                 Assert.Equal(5, headerBorders.Count);
 
-                var idBorder = headerBorders[0];
-                Assert.Equal(0, Grid.GetRow(idBorder));
+                var idBorder = headerBorders.Single(b => Grid.GetRow(b) == 0 && Grid.GetColumn(b) == 0);
                 Assert.Equal(2, Grid.GetRowSpan(idBorder));
-                Assert.Equal(0, Grid.GetColumn(idBorder));
 
-                var metricsBorder = headerBorders[1];
-                Assert.Equal(0, Grid.GetRow(metricsBorder));
+                var metricsBorder = headerBorders.Single(b => Grid.GetRow(b) == 0 && Grid.GetColumn(b) == 1);
                 Assert.Equal(1, Grid.GetRowSpan(metricsBorder));
-                Assert.Equal(1, Grid.GetColumn(metricsBorder));
                 Assert.Equal(2, Grid.GetColumnSpan(metricsBorder));
             }
             finally
@@ -448,12 +459,12 @@ public class MultiHeaderDataGridTests
                 Assert.True(headerGrid.UseLayoutRounding);
                 Assert.All(borders, b => Assert.Equal(Brushes.Transparent, b.Background));
 
-                var fixedGroupBorder = borders[0];
+                var fixedGroupBorder = borders.Single(b => Grid.GetRow(b) == 0 && Grid.GetColumnSpan(b) == 2);
                 // Non-collapsible group must NOT draw a chevron Path inside its header DockPanel.
                 Assert.Null(FindDescendant<System.Windows.Shapes.Path>(fixedGroupBorder));
 
                 // Leaf header resize Thumb must have an explicit custom ControlTemplate (transparent border, not default Aero white bar).
-                var leafBorder = borders[1];
+                var leafBorder = borders.Single(b => Grid.GetRow(b) == 1 && Grid.GetColumn(b) == 0);
                 var thumb = FindDescendant<Thumb>(leafBorder);
                 Assert.NotNull(thumb);
                 Assert.NotNull(thumb.Template);
@@ -576,5 +587,241 @@ public class MultiHeaderDataGridTests
         }
 
         return null;
+    }
+
+    [Fact]
+    public void InnerComboBoxSelectionChanged_DoesNotRaiseGridSelectionChanged()
+    {
+        StaTestRunner.Run(() =>
+        {
+            var theme = new WorkbenchTheme();
+            Application.Current!.Resources.MergedDictionaries.Add(theme);
+            try
+            {
+                var grid = CreateTemplatedGrid(out _, out var innerGrid);
+                grid.Columns!.Add(new MultiHeaderColumn { Header = "Name", BindingPath = nameof(SampleRow.Name) });
+                grid.Columns.Add(new MultiHeaderColumn { Header = "Kind", BindingPath = nameof(SampleRow.Kind) });
+
+                var row = new SampleRow { Name = "Part-1", Kind = MaterialKind.Metal };
+                grid.ItemsSource = new ObservableCollection<SampleRow> { row };
+                grid.UpdateLayout();
+
+                var selectionEvents = 0;
+                grid.SelectionChanged += (_, _) => selectionEvents++;
+
+                // Realize an auto-generated ComboBox cell inside innerGrid's visual tree and change its selection.
+                var comboCol = Assert.IsType<DataGridTemplateColumn>(innerGrid.Columns[1]);
+                var cellCombo = Assert.IsType<ComboBox>(comboCol.CellTemplate!.LoadContent());
+                cellCombo.DataContext = row;
+                cellCombo.SelectedItem = MaterialKind.Polymer;
+
+                // Simulate bubbled Selector.SelectionChangedEvent coming from cellCombo (not from innerGrid).
+                innerGrid.RaiseEvent(new SelectionChangedEventArgs(
+                    Selector.SelectionChangedEvent,
+                    new object[] { MaterialKind.Metal },
+                    new object[] { MaterialKind.Polymer })
+                {
+                    Source = cellCombo,
+                });
+
+                Assert.Equal(0, selectionEvents);
+
+                // Row selection on innerGrid itself DOES raise MultiHeaderDataGrid.SelectionChanged.
+                innerGrid.SelectedItem = row;
+                Assert.Equal(1, selectionEvents);
+                Assert.Same(row, grid.SelectedItem);
+            }
+            finally
+            {
+                Application.Current.Resources.MergedDictionaries.Remove(theme);
+            }
+        });
+    }
+
+    [Fact]
+    public void GetOnlyShadowedProperties_AndCollectionView_BindOneWaySafely()
+    {
+        StaTestRunner.Run(() =>
+        {
+            var theme = new WorkbenchTheme();
+            Application.Current!.Resources.MergedDictionaries.Add(theme);
+            try
+            {
+                var items = new ObservableCollection<DerivedShadowRow> { new() };
+                var view = CollectionViewSource.GetDefaultView(items);
+
+                var grid = CreateTemplatedGrid(out _, out var innerGrid);
+                grid.Columns!.Add(new MultiHeaderColumn { Header = "ID", BindingPath = nameof(DerivedShadowRow.ReadOnlyId) });
+                grid.Columns.Add(new MultiHeaderColumn { Header = "Shadowed", BindingPath = nameof(DerivedShadowRow.Value) });
+                grid.Columns.Add(new MultiHeaderColumn { Header = "Computed", BindingPath = nameof(DerivedShadowRow.IsComputedFlag) });
+                grid.Columns.Add(new MultiHeaderColumn { Header = "NullableBool", BindingPath = nameof(DerivedShadowRow.NullableCheck) });
+                grid.Columns.Add(new MultiHeaderColumn { Header = "NullableEnum", BindingPath = nameof(DerivedShadowRow.NullableKind) });
+                grid.ItemsSource = view;
+                grid.UpdateLayout();
+
+                Assert.True(innerGrid.Columns[0].IsReadOnly);
+                var textBinding = Assert.IsType<Binding>(Assert.IsType<DataGridTextColumn>(innerGrid.Columns[0]).Binding);
+                Assert.Equal(BindingMode.OneWay, textBinding.Mode);
+
+                Assert.True(innerGrid.Columns[1].IsReadOnly);
+                Assert.True(innerGrid.Columns[2].IsReadOnly);
+                var roCheck = Assert.IsType<CheckBox>(Assert.IsType<DataGridTemplateColumn>(innerGrid.Columns[2]).CellTemplate!.LoadContent());
+                Assert.False(roCheck.IsEnabled);
+
+                // bool? gets IsThreeState = true and Enum? includes null option.
+                var threeStateCheck = Assert.IsType<CheckBox>(Assert.IsType<DataGridTemplateColumn>(innerGrid.Columns[3]).CellTemplate!.LoadContent());
+                Assert.True(threeStateCheck.IsThreeState);
+
+                var nullableCombo = Assert.IsType<ComboBox>(Assert.IsType<DataGridTemplateColumn>(innerGrid.Columns[4]).CellTemplate!.LoadContent());
+                var comboItems = nullableCombo.ItemsSource.Cast<object?>().ToList();
+                Assert.Contains(null, comboItems);
+            }
+            finally
+            {
+                Application.Current.Resources.MergedDictionaries.Remove(theme);
+            }
+        });
+    }
+
+    [Fact]
+    public void NonComparableAndImageColumns_DoNotSortOrCrash_AndClearSortOnItemsSourceSwap()
+    {
+        StaTestRunner.Run(() =>
+        {
+            var theme = new WorkbenchTheme();
+            Application.Current!.Resources.MergedDictionaries.Add(theme);
+            try
+            {
+                var grid = CreateTemplatedGrid(out var headerGrid, out _);
+                grid.AutoGenerateCellTemplates = false;
+                grid.Columns!.Add(new MultiHeaderColumn { Header = "Name", BindingPath = nameof(SampleRow.Name) });
+                grid.Columns.Add(new MultiHeaderColumn { Header = "Icon", BindingPath = nameof(SampleRow.Icon) });
+
+                var list1 = new ObservableCollection<SampleRow>
+                {
+                    new() { Name = "B" },
+                    new() { Name = "A" },
+                };
+                grid.ItemsSource = list1;
+                grid.UpdateLayout();
+
+                // Icon (ImageSource) header has no clickable sort button.
+                var headerButtons = headerGrid.Children
+                    .OfType<Border>()
+                    .Select(b => FindDescendant<Button>(b))
+                    .Where(btn => btn is not null)
+                    .ToList();
+                Assert.Single(headerButtons); // Only Name is sortable
+
+                // Sort Name Ascending, verify indicator visible, then replace ItemsSource while AutoGenerateCellTemplates=false.
+                headerButtons[0]!.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+                var nameSortArrow = FindDescendant<System.Windows.Shapes.Path>(headerButtons[0]!);
+                Assert.NotNull(nameSortArrow);
+                Assert.Equal(Visibility.Visible, nameSortArrow.Visibility);
+
+                grid.ItemsSource = new ObservableCollection<SampleRow> { new() { Name = "Z" } };
+                Assert.Equal(Visibility.Collapsed, nameSortArrow.Visibility);
+            }
+            finally
+            {
+                Application.Current.Resources.MergedDictionaries.Remove(theme);
+            }
+        });
+    }
+
+    [Fact]
+    public void ResizeGripper_StaysFlushOnNonSortableLeaf_AndDragDeltaResizesColumn()
+    {
+        StaTestRunner.Run(() =>
+        {
+            var theme = new WorkbenchTheme();
+            Application.Current!.Resources.MergedDictionaries.Add(theme);
+            try
+            {
+                var grid = CreateTemplatedGrid(out var headerGrid, out var innerGrid);
+                grid.Columns!.Add(new MultiHeaderColumn
+                {
+                    Header = "FixedHeader",
+                    BindingPath = nameof(SampleRow.Name),
+                    CanUserSort = false,
+                    Width = 100,
+                    MinWidth = 40,
+                });
+
+                var leafBorder = headerGrid.Children.OfType<Border>().First();
+                var container = Assert.IsType<Grid>(leafBorder.Child);
+                Assert.Equal(new Thickness(0), container.Margin);
+
+                var thumb = FindDescendant<Thumb>(container);
+                Assert.NotNull(thumb);
+                Assert.Equal(HorizontalAlignment.Right, thumb.HorizontalAlignment);
+
+                thumb.RaiseEvent(new DragDeltaEventArgs(35, 0) { RoutedEvent = Thumb.DragDeltaEvent });
+                Assert.Equal(135.0, grid.Columns[0].Width, precision: 2);
+                Assert.Equal(135.0, innerGrid.Columns[0].Width.DisplayValue, precision: 2);
+            }
+            finally
+            {
+                Application.Current.Resources.MergedDictionaries.Remove(theme);
+            }
+        });
+    }
+
+    [Fact]
+    public void CellEditingTemplateAlone_CreatesTemplateColumn_AndNullGroupAndMinRowHeightCoercionWork()
+    {
+        StaTestRunner.Run(() =>
+        {
+            var theme = new WorkbenchTheme();
+            Application.Current!.Resources.MergedDictionaries.Add(theme);
+            try
+            {
+                var editTemplate = new DataTemplate { VisualTree = new FrameworkElementFactory(typeof(TextBox)) };
+                editTemplate.Seal();
+
+                var grid = CreateTemplatedGrid(out var headerGrid, out var innerGrid);
+                grid.MinRowHeight = -5.0;
+                Assert.Equal(0.0, grid.MinRowHeight);
+                grid.MinRowHeight = double.NaN;
+                Assert.Equal(0.0, grid.MinRowHeight);
+
+                var nullOnlyGroup = new MultiHeaderColumn { Header = "NullChildrenGroup" };
+                var isGroupChanged = 0;
+                nullOnlyGroup.PropertyChanged += (_, e) =>
+                {
+                    if (e.PropertyName == nameof(MultiHeaderColumn.IsGroup))
+                    {
+                        isGroupChanged++;
+                    }
+                };
+                nullOnlyGroup.Children.Add(null!);
+                Assert.False(nullOnlyGroup.IsGroup);
+                Assert.Equal(0, isGroupChanged);
+
+                var sharedLeaf = new MultiHeaderColumn
+                {
+                    Header = "Editable",
+                    BindingPath = nameof(SampleRow.Name),
+                    CellEditingTemplate = editTemplate,
+                };
+                nullOnlyGroup.Children.Add(sharedLeaf);
+                Assert.True(nullOnlyGroup.IsGroup);
+                Assert.Equal(1, isGroupChanged);
+
+                grid.Columns!.Add(nullOnlyGroup);
+                grid.ItemsSource = new ObservableCollection<SampleRow> { new() { Name = "Row1" } };
+
+                Assert.Single(innerGrid.Columns);
+                var tplCol = Assert.IsType<DataGridTemplateColumn>(innerGrid.Columns[0]);
+                Assert.NotNull(tplCol.CellTemplate);
+                Assert.Same(editTemplate, tplCol.CellEditingTemplate);
+                // 1 visible leaf column + 1 trailing filler column
+                Assert.Equal(2, headerGrid.ColumnDefinitions.Count);
+            }
+            finally
+            {
+                Application.Current.Resources.MergedDictionaries.Remove(theme);
+            }
+        });
     }
 }
