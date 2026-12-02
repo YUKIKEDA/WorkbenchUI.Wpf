@@ -4,10 +4,9 @@ using WorkbenchUI.Wpf.Viewport3D;
 namespace WorkbenchUI.Wpf.Demo;
 
 /// <summary>
-/// Generates demo scenes for the integrated mini CAE shell.
-/// Uses exact analytical solutions shared with existing gallery pages:
-/// Static analysis = Kirsch plate with a circular hole + cylindrical boss (same geometry as Viewport3DPage),
-/// Transient response = damped free vibration of an Euler-Bernoulli cantilever beam (same as ViewportDeformationPage).
+/// Generates consistent analytical engineering scenes for the CAE workflow demo:
+/// static Kirsch plate stress concentration, Euler-Bernoulli cantilever damped transient frames,
+/// tip time history, and frequency response spectra.
 /// </summary>
 internal static class ShellScenes
 {
@@ -26,6 +25,10 @@ internal static class ShellScenes
     internal const int TransientFrameCount = 90;
     internal const double TransientDuration = 3.0; // [s]
 
+    private static readonly double[] ModeAmplitudes = [0.7, 0.22, 0.08];
+    private const double ModalDamping = 0.04;
+    private const double FundamentalOmega = 2.0 * Math.PI;
+
     /// <summary>Bending eigenvalues βL of a cantilever beam (roots of cosh·cos = -1).</summary>
     private static readonly double[] BetaL = [1.8751040687, 4.6940911330, 7.8547574382];
 
@@ -35,13 +38,40 @@ internal static class ShellScenes
 
     // ================= Static scene =================
 
-    internal static StaticScene CreateStaticScene() => new(CreatePlateWithHole(), CreateBoss());
+    internal static StaticScene CreateStaticScene(double nominalStress = NominalStress) =>
+        new(CreatePlateWithHole(nominalStress), CreateBoss());
 
     /// <summary>
-    /// Plate with circular hole (structured ring grid radially blended to the rectangular boundary),
-    /// triangulated with von Mises stress from the Kirsch analytical solution.
+    /// Computes nodal von Mises scalars [MPa] matching <see cref="CreatePlateWithHole"/> vertex ordering
+    /// for a given uniaxial far-field tensile stress.
     /// </summary>
-    private static ViewportMesh CreatePlateWithHole()
+    internal static double[] ComputeKirschScalars(double nominalStress)
+    {
+        const int radialDivisions = 24;
+        const int angularDivisions = 96;
+
+        var scalars = new double[(radialDivisions + 1) * angularDivisions];
+        for (var a = 0; a < angularDivisions; a++)
+        {
+            var theta = 2.0 * Math.PI * a / angularDivisions;
+            var (cos, sin) = (Math.Cos(theta), Math.Sin(theta));
+
+            var kx = Math.Abs(cos) < 1e-12 ? double.MaxValue : PlateHalfWidth / Math.Abs(cos);
+            var ky = Math.Abs(sin) < 1e-12 ? double.MaxValue : PlateHalfHeight / Math.Abs(sin);
+            var boundaryRadius = Math.Min(kx, ky);
+
+            for (var r = 0; r <= radialDivisions; r++)
+            {
+                var t = (double)r / radialDivisions;
+                var radius = HoleRadius + (boundaryRadius - HoleRadius) * t * t;
+                scalars[a * (radialDivisions + 1) + r] = KirschVonMises(radius, theta, nominalStress);
+            }
+        }
+
+        return scalars;
+    }
+
+    private static ViewportMesh CreatePlateWithHole(double nominalStress)
     {
         const int radialDivisions = 24;   // Hole -> outer boundary
         const int angularDivisions = 96;  // Circumferential (closed)
@@ -61,7 +91,7 @@ internal static class ShellScenes
 
             for (var r = 0; r <= radialDivisions; r++)
             {
-                // Concentrate radial divisions near the hole where the stress gradient is steep
+                // Concentrate radial divisions near the hole where the stress gradient is steep.
                 var t = (double)r / radialDivisions;
                 var radius = HoleRadius + (boundaryRadius - HoleRadius) * t * t;
 
@@ -70,7 +100,7 @@ internal static class ShellScenes
                 positions[index + 1] = radius * sin;
                 positions[index + 2] = 0.0;
 
-                scalars[a * (radialDivisions + 1) + r] = KirschVonMises(radius, theta);
+                scalars[a * (radialDivisions + 1) + r] = KirschVonMises(radius, theta, nominalStress);
             }
         }
 
@@ -103,10 +133,9 @@ internal static class ShellScenes
         };
     }
 
-    /// <summary>Plane-stress von Mises from Kirsch's exact solution (uniaxial x-tension around a circular hole in an infinite plate).</summary>
-    private static double KirschVonMises(double r, double theta)
+    private static double KirschVonMises(double r, double theta, double nominalStress)
     {
-        var s = NominalStress;
+        var s = nominalStress;
         var a2 = HoleRadius * HoleRadius / (r * r);
         var a4 = a2 * a2;
         var cos2T = Math.Cos(2.0 * theta);
@@ -119,7 +148,6 @@ internal static class ShellScenes
         return Math.Sqrt(sigmaR * sigmaR + sigmaT * sigmaT - sigmaR * sigmaT + 3.0 * tauRT * tauRT);
     }
 
-    /// <summary>Cylindrical boss passing through the hole (solid-color part without scalar values).</summary>
     private static ViewportMesh CreateBoss()
     {
         const int segments = 48;
@@ -175,7 +203,7 @@ internal static class ShellScenes
         };
     }
 
-    // ================= Transient scene =================
+    // ================= Transient scene & response curves =================
 
     internal static TransientScene CreateTransientScene()
     {
@@ -183,7 +211,6 @@ internal static class ShellScenes
         var modeShapes = BetaL.Select(bl => ComputeModeShape(bl, nodeX)).ToArray();
         var frames = ComputeTransientFrames(nodeX, modeShapes);
 
-        // Initial display shows static deflection of the 1st mode (contours show |w|)
         var shape = modeShapes[0];
         var displacements = new double[shape.Length * 3];
         var scalars = new double[shape.Length];
@@ -197,6 +224,70 @@ internal static class ShellScenes
         mesh.ScalarValues = scalars;
         mesh.Displacements = displacements;
         return new TransientScene(mesh, frames);
+    }
+
+    /// <summary>Computes tip deflection time history [s], [mm] matching the 3D transient cantilever frames.</summary>
+    internal static (double[] TimeSeconds, double[] TipDisplacementMm) ComputeCantileverTipHistory()
+    {
+        var time = new double[TransientFrameCount];
+        var tip = new double[TransientFrameCount];
+        for (var f = 0; f < TransientFrameCount; f++)
+        {
+            var t = TransientDuration * f / (TransientFrameCount - 1);
+            time[f] = t;
+
+            var w = 0.0;
+            for (var mode = 0; mode < BetaL.Length; mode++)
+            {
+                var omega = FundamentalOmega * (BetaL[mode] * BetaL[mode]) / (BetaL[0] * BetaL[0]);
+                w += ModeAmplitudes[mode] * TipAmplitude * Math.Cos(omega * t) * Math.Exp(-ModalDamping * omega * t);
+            }
+
+            tip[f] = w;
+        }
+
+        return (time, tip);
+    }
+
+    /// <summary>Computes frequency response magnitude and phase across the first three cantilever bending resonances.</summary>
+    internal static (double[] FrequenciesHz, double[] Magnitude, double[] PhaseDeg) ComputeCantileverFrf()
+    {
+        const int count = 300;
+        var freqs = new double[count];
+        var mag = new double[count];
+        var phase = new double[count];
+
+        double[] resonances =
+        [
+            1.0,
+            (BetaL[1] * BetaL[1]) / (BetaL[0] * BetaL[0]),
+            (BetaL[2] * BetaL[2]) / (BetaL[0] * BetaL[0]),
+        ];
+
+        for (var i = 0; i < count; i++)
+        {
+            var f = 0.2 * Math.Pow(150.0, i / (double)(count - 1));
+            freqs[i] = f;
+
+            var real = 0.0;
+            var imag = 0.0;
+            for (var m = 0; m < resonances.Length; m++)
+            {
+                var fn = resonances[m];
+                var r = f / fn;
+                var denomRe = 1.0 - r * r;
+                var denomIm = 2.0 * ModalDamping * r;
+                var denomSq = denomRe * denomRe + denomIm * denomIm;
+                var weight = ModeAmplitudes[m];
+                real += weight * denomRe / denomSq;
+                imag -= weight * denomIm / denomSq;
+            }
+
+            mag[i] = Math.Sqrt(real * real + imag * imag);
+            phase[i] = Math.Atan2(imag, real) * (180.0 / Math.PI);
+        }
+
+        return (freqs, mag, phase);
     }
 
     private static (ViewportMesh Mesh, double[] NodeX) CreateCantileverPlate()
@@ -246,7 +337,6 @@ internal static class ShellScenes
         return (mesh, nodeX);
     }
 
-    /// <summary>Mode shape of an Euler-Bernoulli cantilever beam (normalized so tip deflection = 1).</summary>
     private static double[] ComputeModeShape(double betaL, double[] nodeX)
     {
         var beta = betaL / BeamLength;
@@ -260,16 +350,8 @@ internal static class ShellScenes
         return [.. nodeX.Select(x => Phi(x) / tip)];
     }
 
-    /// <summary>
-    /// Transient response frame sequence: damped free vibration from initial tip displacement.
-    /// w(x,t) = Σ aᵢ φᵢ(x) cos(ωᵢt) e^(−ζωᵢt), ωᵢ ∝ (βᵢL)² (1st mode normalized to 1 Hz).
-    /// </summary>
     private static double[][] ComputeTransientFrames(double[] nodeX, double[][] modeShapes)
     {
-        double[] amplitudes = [0.7, 0.22, 0.08];
-        const double zeta = 0.04;
-        var omega1 = 2.0 * Math.PI;
-
         var frames = new double[TransientFrameCount][];
         for (var f = 0; f < TransientFrameCount; f++)
         {
@@ -278,9 +360,9 @@ internal static class ShellScenes
 
             for (var mode = 0; mode < BetaL.Length; mode++)
             {
-                var omega = omega1 * (BetaL[mode] * BetaL[mode]) / (BetaL[0] * BetaL[0]);
-                var factor = amplitudes[mode] * TipAmplitude
-                    * Math.Cos(omega * t) * Math.Exp(-zeta * omega * t);
+                var omega = FundamentalOmega * (BetaL[mode] * BetaL[mode]) / (BetaL[0] * BetaL[0]);
+                var factor = ModeAmplitudes[mode] * TipAmplitude
+                    * Math.Cos(omega * t) * Math.Exp(-ModalDamping * omega * t);
                 var shape = modeShapes[mode];
                 for (var node = 0; node < nodeX.Length; node++)
                 {

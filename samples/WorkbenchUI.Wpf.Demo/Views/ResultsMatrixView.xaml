@@ -1,0 +1,56 @@
+<UserControl x:Class="WorkbenchUI.Wpf.Demo.Views.ResultsMatrixView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:wb="https://schemas.workbenchui.dev/wpf">
+    <UserControl.Resources>
+        <DataTemplate x:Key="MarginBadgeTemplate">
+            <Border CornerRadius="2" Padding="6,2" Margin="4,2" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Background" Value="{DynamicResource Wb.Brush.Surface.Panel}" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsCritical}" Value="True">
+                                <Setter Property="Background" Value="{DynamicResource Wb.Brush.Accent.Muted}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <TextBlock Text="{Binding SafetyFactor, StringFormat={}{0:F2}x}"
+                           FontFamily="{DynamicResource Wb.FontFamily.Monospace}"
+                           FontWeight="SemiBold" />
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <DockPanel Background="{DynamicResource Wb.Brush.Surface.Window}" Margin="12">
+        <!-- Toolbar -->
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Content="Expand All" Margin="0,0,6,0" Click="OnExpandAllClick" />
+                <Button Content="Collapse All" Margin="0,0,6,0" Click="OnCollapseAllClick" />
+                <Button Content="Clear Sort" Style="{DynamicResource Wb.Button.Subtle}" Click="OnClearSortClick" />
+            </StackPanel>
+            <StackPanel>
+                <TextBlock Text="Load Case Results Matrix" FontSize="15" FontWeight="SemiBold" />
+                <TextBlock x:Name="SummaryText"
+                           Style="{StaticResource Demo.HintText}"
+                           Text="Peak σ_vM = 360.0 MPa | Min Safety Factor = 0.97x" />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Low-margin warning banner -->
+        <wb:InfoBar x:Name="MarginWarningBar"
+                    DockPanel.Dock="Top"
+                    Severity="Warning"
+                    Title="Low Safety Margin Detected"
+                    Message="One or more active load cases exhibit a Safety Factor below 1.25x against the allowable stress."
+                    Margin="0,0,0,8"
+                    IsOpen="True" />
+
+        <!-- Grouped Multi-Header DataGrid -->
+        <wb:MultiHeaderDataGrid x:Name="MatrixGrid"
+                                RowHeight="30"
+                                CanUserSortColumns="True"
+                                CanUserResizeColumns="True" />
+    </DockPanel>
+</UserControl>

@@ -14,7 +14,7 @@ A high-density, low-chroma, **zero-dependency** WPF UI library for engineering, 
 - **Unified XAML namespace**: Map every core control and theme element from a single URI: `xmlns:wb="https://schemas.workbenchui.dev/wpf"`.
 - **Interactive Gallery & Integrated CAE Demo**:
   - `samples/WorkbenchUI.Wpf.Gallery` — interactive component browser covering all controls, design tokens, live XAML/C# snippets, and dynamic theme/accent previews (zero external dependencies).
-  - `samples/WorkbenchUI.Wpf.Demo` — integrated engineering desktop showcase combining `WorkbenchUI.Wpf` with third-party charting (`ScottPlot.WPF`), docking (`Dirkster.AvalonDock`), and hardware-accelerated Direct3D 11 rendering (`Silk.NET`).
+  - `samples/WorkbenchUI.Wpf.Demo` — integrated CAE workflow application linking `Study Setup` → `Solver & Charts` (`ScottPlot.WPF`) → `3D Static/Transient Post-Processing` (`Silk.NET` Direct3D 11) → `Results Matrix` (`MultiHeaderDataGrid`), plus interactive `CommandConsole` REPL and `AgentChatView` inside `Dirkster.AvalonDock`.
 
 ---
 

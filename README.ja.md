@@ -14,7 +14,7 @@
 - **統一 XAML 名前空間**: `xmlns:wb="https://schemas.workbenchui.dev/wpf"` の 1 行ですべてのコアコントロールとテーマ機能を利用できます。
 - **ライブ確認用 Gallery & 統合 CAE デモアプリ**:
   - `samples/WorkbenchUI.Wpf.Gallery` — 全コアコントロール・デザイントークン・XAML/C# スニペット・テーマ/アクセント変更を対話的に試せるコンポーネントギャラリー（外部依存ゼロ）。
-  - `samples/WorkbenchUI.Wpf.Demo` — `WorkbenchUI.Wpf` にチャート（`ScottPlot.WPF`）・ドッキング（`Dirkster.AvalonDock`）・Direct3D 11 3D ビュー（`Silk.NET`）を組み合わせた統合 CAE アプリケーション例。
+  - `samples/WorkbenchUI.Wpf.Demo` — `Study Setup` → `Solver & Charts`（`ScottPlot.WPF`）→ `3D Static/Transient 結果表示`（`Silk.NET` Direct3D 11）→ `Results Matrix`（`MultiHeaderDataGrid`）と `CommandConsole` REPL・`AgentChatView` を一貫連携させた `Dirkster.AvalonDock` 統合 CAE ワークフローアプリ。
 
 ---
 
