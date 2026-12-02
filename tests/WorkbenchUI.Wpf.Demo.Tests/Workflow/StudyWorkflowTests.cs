@@ -1,4 +1,6 @@
 using System.Windows;
+using System.Windows.Controls.Primitives;
+using System.Windows.Threading;
 using AvalonDock.Layout;
 using WorkbenchUI.Wpf.Controls;
 using WorkbenchUI.Wpf.Demo.Views;
@@ -151,6 +153,106 @@ public class StudyWorkflowTests
             Assert.Equal(initialTheme, ThemeManager.CurrentTheme);
             Assert.Equal(4, shell.ReplConsole.Entries!.Count(e => e.Kind == CommandConsoleEntryKind.Error));
 
+            shell.Close();
+        });
+    }
+
+    [Fact]
+    public void StudySetupView_CadDropReplaceClearAndReset_UpdatesSummaryImmediatelyWithoutDuplicateNotifications()
+    {
+        RunWithDemoResources(() =>
+        {
+            var setup = new StudySetupView();
+            var notificationCount = 0;
+            setup.ParametersChanged += (_, _) => notificationCount++;
+
+            setup.CadDropZone.AddPaths([@"C:\models\Bracket_v1.step"]);
+            Assert.Equal(@"C:\models\Bracket_v1.step", setup.ImportedFilePath);
+            Assert.Contains("Bracket_v1.step", setup.GeometrySummaryText.Text);
+            Assert.Equal(1, notificationCount);
+
+            setup.CadDropZone.AddPaths([@"C:\models\Bracket_v2.step"]);
+            Assert.Equal(@"C:\models\Bracket_v2.step", setup.ImportedFilePath);
+            Assert.Contains("Bracket_v2.step", setup.GeometrySummaryText.Text);
+            Assert.Equal(2, notificationCount);
+
+            setup.CadDropZone.Clear();
+            Assert.Null(setup.ImportedFilePath);
+            Assert.Contains("PlateWithHole_Kirsch.step", setup.GeometrySummaryText.Text);
+            Assert.Equal(3, notificationCount);
+
+            setup.CadDropZone.AddPaths([@"C:\models\Bracket_v3.step"]);
+            setup.MaterialCombo.SelectedIndex = 2;
+            setup.NominalLoadValue = 220.0;
+            notificationCount = 0;
+
+            setup.ResetButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            Assert.Null(setup.ImportedFilePath);
+            Assert.Contains("PlateWithHole_Kirsch.step", setup.GeometrySummaryText.Text);
+            Assert.Equal(0, setup.MaterialCombo.SelectedIndex);
+            Assert.Equal(ShellScenes.NominalStress, setup.NominalStress);
+            Assert.Equal(1, notificationCount);
+        });
+    }
+
+    [Fact]
+    public void DockingShellWindow_StopDuringSupersededSolve_UnlocksUiAndAvoidsDisposedCts()
+    {
+        RunWithDemoResources(() =>
+        {
+            var shell = new DockingShellWindow();
+            shell.ApplyTemplate();
+            shell.Measure(new Size(1280, 800));
+            shell.Arrange(new Rect(0, 0, 1280, 800));
+            shell.UpdateLayout();
+
+            var solve1 = shell.RunStudySolveAsync();
+            Assert.False(solve1.IsCompleted);
+            Assert.False(shell.RibbonSolveButton.IsEnabled);
+
+            var solve2 = shell.RunStudySolveAsync();
+            shell.ExecuteReplCommandAsync("stop").GetAwaiter().GetResult();
+
+            var frame = new DispatcherFrame();
+            var timedOut = false;
+            var timeoutTimer = new DispatcherTimer(DispatcherPriority.Normal, Dispatcher.CurrentDispatcher)
+            {
+                Interval = TimeSpan.FromSeconds(5),
+            };
+            timeoutTimer.Tick += (_, _) =>
+            {
+                timedOut = true;
+                frame.Continue = false;
+            };
+            timeoutTimer.Start();
+
+            void CheckCompleted()
+            {
+                if (solve1.IsCompleted && solve2.IsCompleted)
+                {
+                    frame.Continue = false;
+                }
+            }
+
+            _ = solve1.ContinueWith(_ => shell.Dispatcher.BeginInvoke(CheckCompleted), TaskScheduler.Default);
+            _ = solve2.ContinueWith(_ => shell.Dispatcher.BeginInvoke(CheckCompleted), TaskScheduler.Default);
+            CheckCompleted();
+
+            if (!solve1.IsCompleted || !solve2.IsCompleted)
+            {
+                Dispatcher.PushFrame(frame);
+            }
+
+            timeoutTimer.Stop();
+            Assert.False(timedOut);
+            Assert.True(solve1.IsCompletedSuccessfully);
+            Assert.True(solve2.IsCompletedSuccessfully);
+
+            Assert.True(shell.RibbonSolveButton.IsEnabled);
+            Assert.False(shell.RibbonStopButton.IsEnabled);
+            Assert.Equal(Visibility.Collapsed, shell.SolveProgressHost.Visibility);
+
+            shell.ExecuteReplCommandAsync("stop").GetAwaiter().GetResult();
             shell.Close();
         });
     }

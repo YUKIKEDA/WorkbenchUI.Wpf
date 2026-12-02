@@ -257,10 +257,25 @@ public partial class DockingShellWindow : WorkbenchWindow
 
     private async void OnSolveRequested(object? sender, EventArgs e)
     {
-        await RunStudySolveAsync();
+        try
+        {
+            await RunStudySolveAsync();
+        }
+        catch (Exception ex)
+        {
+            _logBuffer.Append(LogLevel.Error, $"Solver execution failed: {ex.Message}");
+            if (!_isClosing)
+            {
+                StatusMessage.Text = "Solve failed";
+                if (IsLoaded)
+                {
+                    Toasts.Show($"Solve failed: {ex.Message}", ToastLevel.Error);
+                }
+            }
+        }
     }
 
-    private async Task RunStudySolveAsync()
+    internal async Task RunStudySolveAsync()
     {
         if (_isClosing)
         {
@@ -272,39 +287,55 @@ public partial class DockingShellWindow : WorkbenchWindow
         using var cts = new CancellationTokenSource();
         _solveCts = cts;
         var token = cts.Token;
-
-        if (previousTask is not null)
-        {
-            try
-            {
-                await previousTask;
-            }
-            catch (OperationCanceledException)
-            {
-            }
-        }
-
-        if (_isClosing || !ReferenceEquals(_solveCts, cts) || token.IsCancellationRequested)
-        {
-            return;
-        }
-
-        var nominalStress = SetupView.NominalStress;
-        var allowableStress = SetupView.AllowableStressMax;
-
-        SetSolvingUiState(true);
-        MonitorView.ResetConvergenceTraces();
-        MonitorView.SetSolvingState(true, $"Solving ({nominalStress:0.#} MPa)...");
-        StatusMessage.Text = $"Solving {StudyNameBox.Text}...";
-        _logBuffer.Append(
-            LogLevel.Info,
-            FormattableString.Invariant($"Solver started: NominalLoad={nominalStress:0.#} MPa, Allowable={allowableStress:0.#} MPa."));
-
         var converged = false;
-        var iterationTask = ExecuteResidualIterationsAsync(token);
-        _activeSolveTask = iterationTask;
+        var nominalStress = SetupView.NominalStress;
+        Task<bool>? iterationTask = null;
+
         try
         {
+            if (previousTask is not null)
+            {
+                try
+                {
+                    await previousTask;
+                }
+                catch (OperationCanceledException)
+                {
+                }
+            }
+
+            if (_isClosing || !ReferenceEquals(_solveCts, cts))
+            {
+                return;
+            }
+
+            if (token.IsCancellationRequested)
+            {
+                _logBuffer.Append(LogLevel.Warning, "Solver run cancelled by user.");
+                StatusMessage.Text = "Solve cancelled";
+                MonitorView.SetSolvingState(false, "Cancelled");
+                if (IsLoaded)
+                {
+                    Toasts.Show("Solver run cancelled.", ToastLevel.Warning);
+                }
+
+                return;
+            }
+
+            nominalStress = SetupView.NominalStress;
+            var allowableStress = SetupView.AllowableStressMax;
+
+            SetSolvingUiState(true);
+            MonitorView.ResetConvergenceTraces();
+            MonitorView.SetSolvingState(true, $"Solving ({nominalStress:0.#} MPa)...");
+            StatusMessage.Text = $"Solving {StudyNameBox.Text}...";
+            _logBuffer.Append(
+                LogLevel.Info,
+                FormattableString.Invariant($"Solver started: NominalLoad={nominalStress:0.#} MPa, Allowable={allowableStress:0.#} MPa."));
+
+            iterationTask = ExecuteResidualIterationsAsync(token);
+            _activeSolveTask = iterationTask;
+
             converged = await iterationTask;
             if (converged && !_isClosing && ReferenceEquals(_solveCts, cts) && !token.IsCancellationRequested)
             {
@@ -326,7 +357,7 @@ public partial class DockingShellWindow : WorkbenchWindow
         }
         finally
         {
-            if (ReferenceEquals(_activeSolveTask, iterationTask))
+            if (iterationTask is not null && ReferenceEquals(_activeSolveTask, iterationTask))
             {
                 _activeSolveTask = null;
             }
@@ -822,8 +853,18 @@ public partial class DockingShellWindow : WorkbenchWindow
         ReplConsole.AppendInfo("Engineering REPL ready. Type 'help' for study commands (Tab completes).");
     }
 
-    private async void OnReplCommandSubmitted(object? sender, CommandSubmittedEventArgs e) =>
-        await ExecuteReplCommandAsync(e.Command);
+    private async void OnReplCommandSubmitted(object? sender, CommandSubmittedEventArgs e)
+    {
+        try
+        {
+            await ExecuteReplCommandAsync(e.Command);
+        }
+        catch (Exception ex)
+        {
+            ReplConsole.AppendError($"Command failed: {ex.Message}");
+            _logBuffer.Append(LogLevel.Error, $"REPL command failed: {ex.Message}");
+        }
+    }
 
     internal async Task ExecuteReplCommandAsync(string commandText)
     {
@@ -951,25 +992,33 @@ public partial class DockingShellWindow : WorkbenchWindow
 
     private async void OnAssistantMessageSubmitted(object? sender, AgentMessageSubmittedEventArgs e)
     {
+        if (_isClosing)
+        {
+            return;
+        }
+
         _chatCts?.Cancel();
         using var cts = new CancellationTokenSource();
         _chatCts = cts;
         var token = cts.Token;
 
-        AssistantChat.IsBusy = true;
-        AssistantChat.BusyText = "Inspecting study telemetry...";
-
-        var tool = new AgentToolCall(
-            "query_study_state",
-            AgentToolCallStatus.Running,
-            arguments: FormattableString.Invariant($"{{\"load_mpa\":{SetupView.NominalStress:0.#}}}"));
-
-        var reply = new AgentChatMessage(AgentChatRole.Assistant, string.Empty) { IsStreaming = true };
-        reply.ToolCalls.Add(tool);
-        AssistantChat.Messages?.Add(reply);
+        AgentToolCall? tool = null;
+        AgentChatMessage? reply = null;
 
         try
         {
+            AssistantChat.IsBusy = true;
+            AssistantChat.BusyText = "Inspecting study telemetry...";
+
+            tool = new AgentToolCall(
+                "query_study_state",
+                AgentToolCallStatus.Running,
+                arguments: FormattableString.Invariant($"{{\"load_mpa\":{SetupView.NominalStress:0.#}}}"));
+
+            reply = new AgentChatMessage(AgentChatRole.Assistant, string.Empty) { IsStreaming = true };
+            reply.ToolCalls.Add(tool);
+            AssistantChat.Messages?.Add(reply);
+
             await Task.Delay(220, token);
             var sfText = FormatSafetyFactor(ResultsView.MinSafetyFactor);
             tool.Result = FormattableString.Invariant(
@@ -991,21 +1040,46 @@ public partial class DockingShellWindow : WorkbenchWindow
         }
         catch (OperationCanceledException)
         {
-            if (tool.Status == AgentToolCallStatus.Running)
+            if (tool is { Status: AgentToolCallStatus.Running })
             {
                 tool.Status = AgentToolCallStatus.Failed;
                 tool.Result = "Cancelled";
             }
 
-            reply.AppendDelta("\n[Cancelled]");
+            if (!_isClosing)
+            {
+                reply?.AppendDelta("\n[Cancelled]");
+            }
+        }
+        catch (Exception ex)
+        {
+            if (tool is { Status: AgentToolCallStatus.Running })
+            {
+                tool.Status = AgentToolCallStatus.Failed;
+                tool.Result = ex.Message;
+            }
+
+            if (!_isClosing)
+            {
+                reply?.AppendDelta($"\n[Error: {ex.Message}]");
+            }
+
+            _logBuffer.Append(LogLevel.Error, $"Assistant response failed: {ex.Message}");
         }
         finally
         {
-            reply.IsStreaming = false;
+            if (reply is not null)
+            {
+                reply.IsStreaming = false;
+            }
+
             if (ReferenceEquals(_chatCts, cts))
             {
                 _chatCts = null;
-                AssistantChat.IsBusy = false;
+                if (!_isClosing)
+                {
+                    AssistantChat.IsBusy = false;
+                }
             }
         }
     }

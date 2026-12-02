@@ -1,4 +1,3 @@
-using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Globalization;
 using System.IO;
@@ -14,16 +13,13 @@ public partial class StudySetupView : UserControl, INotifyPropertyChanged
     private const string DefaultGeometrySummary =
         "Active assembly: PlateWithHole_Kirsch.step (Plate with Hole + Cylindrical Boss)";
 
-    private bool _suppressNotifications;
+    private int _suppressNotificationDepth;
     private double? _nominalLoadValue = ShellScenes.NominalStress;
+    private string? _importedFilePath;
 
     public StudySetupView()
     {
         InitializeComponent();
-        if (CadDropZone.SelectedPaths is not null)
-        {
-            CollectionChangedEventManager.AddHandler(CadDropZone.SelectedPaths, OnCadSelectionChanged);
-        }
     }
 
     /// <inheritdoc />
@@ -64,8 +60,23 @@ public partial class StudySetupView : UserControl, INotifyPropertyChanged
     public string SelectedMaterialName =>
         (MaterialCombo.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "Steel SS400 (Yield 350 MPa)";
 
-    /// <summary>Gets the optional imported CAD/mesh path.</summary>
-    public string? ImportedFilePath => CadDropZone.SelectedPath;
+    /// <summary>Gets or sets the optional imported CAD/mesh path.</summary>
+    public string? ImportedFilePath
+    {
+        get => _importedFilePath;
+        set
+        {
+            if (string.Equals(_importedFilePath, value, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            _importedFilePath = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ImportedFilePath)));
+            UpdateGeometrySummary(value);
+            NotifyParametersChanged();
+        }
+    }
 
     /// <summary>Updates <see cref="NominalLoadBox"/> programmatically without triggering a duplicate stale notification.</summary>
     public void SetNominalStress(double nominalStress)
@@ -75,28 +86,27 @@ public partial class StudySetupView : UserControl, INotifyPropertyChanged
             return;
         }
 
-        _suppressNotifications = true;
+        _suppressNotificationDepth++;
         try
         {
             NominalLoadValue = Math.Clamp(nominalStress, NominalLoadBox.Minimum, NominalLoadBox.Maximum);
         }
         finally
         {
-            _suppressNotifications = false;
+            _suppressNotificationDepth--;
         }
     }
 
-    private void OnCadSelectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    private void UpdateGeometrySummary(string? path)
     {
-        var path = CadDropZone.SelectedPath;
+        if (GeometrySummaryText is null)
+        {
+            return;
+        }
+
         GeometrySummaryText.Text = string.IsNullOrWhiteSpace(path)
             ? DefaultGeometrySummary
             : $"Loaded input file: {Path.GetFileName(path)} (mapped to parametric Kirsch plate study)";
-
-        if (!_suppressNotifications)
-        {
-            NotifyParametersChanged();
-        }
     }
 
     private void OnMaterialChanged(object sender, SelectionChangedEventArgs e)
@@ -109,7 +119,7 @@ public partial class StudySetupView : UserControl, INotifyPropertyChanged
         if (MaterialCombo.SelectedItem is ComboBoxItem { Tag: string rawTag } &&
             double.TryParse(rawTag, NumberStyles.Float, CultureInfo.InvariantCulture, out var yieldMpa))
         {
-            _suppressNotifications = true;
+            _suppressNotificationDepth++;
             try
             {
                 // Adjust lower bound before setting upper bound so AutoOrder does not swap values.
@@ -122,7 +132,7 @@ public partial class StudySetupView : UserControl, INotifyPropertyChanged
             }
             finally
             {
-                _suppressNotifications = false;
+                _suppressNotificationDepth--;
             }
         }
 
@@ -145,11 +155,11 @@ public partial class StudySetupView : UserControl, INotifyPropertyChanged
 
     private void OnResetDefaultsClick(object sender, RoutedEventArgs e)
     {
-        _suppressNotifications = true;
+        _suppressNotificationDepth++;
         try
         {
             CadDropZone.Clear();
-            GeometrySummaryText.Text = DefaultGeometrySummary;
+            UpdateGeometrySummary(null);
             MaterialCombo.SelectedIndex = 0;
             NominalLoadValue = ShellScenes.NominalStress;
             AllowableRangeBox.LowerValue = 0.0;
@@ -157,7 +167,7 @@ public partial class StudySetupView : UserControl, INotifyPropertyChanged
         }
         finally
         {
-            _suppressNotifications = false;
+            _suppressNotificationDepth--;
         }
 
         NotifyParametersChanged();
@@ -165,7 +175,7 @@ public partial class StudySetupView : UserControl, INotifyPropertyChanged
 
     private void NotifyParametersChanged()
     {
-        if (!_suppressNotifications)
+        if (_suppressNotificationDepth == 0)
         {
             ParametersChanged?.Invoke(this, EventArgs.Empty);
         }

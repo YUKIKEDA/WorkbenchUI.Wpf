@@ -1,4 +1,5 @@
 <UserControl x:Class="WorkbenchUI.Wpf.Demo.Views.StudySetupView"
+             x:Name="RootControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:wb="https://schemas.workbenchui.dev/wpf">
@@ -22,6 +23,7 @@
                     <wb:FileDropZone x:Name="CadDropZone"
                                      Mode="SingleFile"
                                      AcceptExtensions=".step; .stp; .stl; .msh; .inp"
+                                     SelectedPath="{Binding ImportedFilePath, ElementName=RootControl, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                      Title="Drop CAD or mesh file here, or click to browse"
                                      Subtitle="Supports .step, .stl, .msh, .inp — changing input marks downstream results stale."
                                      Height="124" />
