@@ -9,7 +9,7 @@ A high-density, low-chroma, **zero-dependency** WPF UI library for engineering, 
 ## Key Features
 
 - **Zero external dependencies**: `WorkbenchUI.Wpf` relies strictly on built-in .NET 10 / WPF framework assemblies—no third-party NuGet dependencies and pure MIT licensing.
-- **High-density, neutral-gray aesthetic**: Compact 24 px control height, 4 px spacing grid, 2 px corner radius, and low-saturation Dark & Light themes designed so UI chrome never competes with data visualizations or 3D viewports.
+- **High-density, neutral-gray aesthetic**: Compact 26 px control height, 4 px spacing grid, 2 px corner radius, and low-saturation Dark & Light themes designed so UI chrome never competes with data visualizations or 3D viewports.
 - **Runtime theming & dynamic accents**: Switch between `Dark` and `Light` variants, sync with the Windows system theme (`ThemeManager.GetSystemTheme`), or apply any custom accent color at runtime via `ThemeManager` with automatic HSL hover/pressed/muted shade derivation.
 - **Unified XAML namespace**: Map every core control and theme element from a single URI: `xmlns:wb="https://schemas.workbenchui.dev/wpf"`.
 - **Interactive Gallery & Integrated CAE Demo**:
@@ -73,7 +73,7 @@ Reference semantic brushes via `DynamicResource` so custom UI reacts automatical
 | `Wb.Brush.Surface.Window`, `Wb.Brush.Surface.Panel`, `Wb.Brush.Surface.Elevated` | Window, panel, and elevated popup/card backgrounds |
 | `Wb.Brush.Control.Background`, `Wb.Brush.Control.Hover`, `Wb.Brush.Control.Pressed` | Interactive control surface states |
 | `Wb.Brush.Border.Default`, `Wb.Brush.Border.Focus` | Hairline dividers and keyboard focus rings |
-| `Wb.Brush.Text.Primary`, `Secondary`, `Disabled`, `OnAccent` | High-contrast and muted neutral typography |
+| `Wb.Brush.Text.Primary`, `Muted`, `Secondary`, `Disabled`, `OnAccent` | High-contrast and muted neutral typography |
 | `Wb.Brush.Accent.Default`, `Hover`, `Pressed`, `Muted` | Dynamic accent shades computed by `ThemeManager` |
 | `Wb.Brush.Info`, `Wb.Brush.Success`, `Wb.Brush.Warning`, `Wb.Brush.Error` | Status badges, validation, and `InfoBar` / `ToastHost` states |
 | `Wb.FontFamily.Default`, `Wb.FontFamily.Monospace`, `Wb.FontSize.S` / `M` / `L` | UI and numeric/monospace typography tokens |

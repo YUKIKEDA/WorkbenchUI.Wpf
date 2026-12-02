@@ -9,7 +9,7 @@
 ## 特長
 
 - **外部依存ゼロ (`WorkbenchUI.Wpf`)**: .NET 10 / WPF 標準アセンブリのみで構成され、サードパーティ NuGet 依存を持たない純粋な MIT ライセンスライブラリです。
-- **高密度・低彩度デザイン**: コントロール高さ 24 px・4 px スペーシンググリッド・角丸 2 px を基調とし、コンター色や 3D ビューポートの視認性を妨げない Dark / Light テーマを提供します。
+- **高密度・低彩度デザイン**: コントロール高さ 26 px・4 px スペーシンググリッド・角丸 2 px を基調とし、コンター色や 3D ビューポートの視認性を妨げない Dark / Light テーマを提供します。
 - **実行時テーマ・アクセント切替**: `ThemeManager`（`SetTheme` / `SetAccent` / `ResetAccent` / `GetSystemTheme`）により、テーマおよびアクセントカラー（Hover / Pressed / Muted を HSL で自動派生）を動的に切り替えられます。
 - **統一 XAML 名前空間**: `xmlns:wb="https://schemas.workbenchui.dev/wpf"` の 1 行ですべてのコアコントロールとテーマ機能を利用できます。
 - **ライブ確認用 Gallery & 統合 CAE デモアプリ**:
@@ -69,7 +69,7 @@ ThemeManager.ResetAccent();
 - **サーフェス**: `Wb.Brush.Surface.Window`, `Wb.Brush.Surface.Panel`, `Wb.Brush.Surface.Elevated`
 - **コントロール状態**: `Wb.Brush.Control.Background`, `Wb.Brush.Control.Hover`, `Wb.Brush.Control.Pressed`
 - **境界・フォーカス**: `Wb.Brush.Border.Default`, `Wb.Brush.Border.Focus`
-- **テキスト**: `Wb.Brush.Text.Primary`, `Secondary`, `Disabled`, `OnAccent`
+- **テキスト**: `Wb.Brush.Text.Primary`, `Muted`, `Secondary`, `Disabled`, `OnAccent`
 - **アクセント**: `Wb.Brush.Accent.Default`, `Hover`, `Pressed`, `Muted`
 - **ステータス**: `Wb.Brush.Info`, `Wb.Brush.Success`, `Wb.Brush.Warning`, `Wb.Brush.Error`
 - **タイポグラフィ**: `Wb.FontFamily.Default`, `Wb.FontFamily.Monospace`, `Wb.FontSize.S` / `M` / `L`
