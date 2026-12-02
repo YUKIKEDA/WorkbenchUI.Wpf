@@ -41,6 +41,7 @@ public static class GalleryCatalog
         new("data-viz", "Data & Visualization", "Property inspectors, virtualized model trees, data grids, color maps, and diagnostic logs.", WorkbenchIcons.Grid, IsExpandedByDefault: false),
         new("nav-workflow", "Navigation & Workflow", "Shell navigation rails, command ribbons, tabs, expanders, process rails, wizards, and playback.", WorkbenchIcons.Menu, IsExpandedByDefault: true),
         new("feedback-windows", "Feedback & Windows", "Inline InfoBar banners, ToastHost notifications, progress indicators, windows, and shells.", WorkbenchIcons.Info, IsExpandedByDefault: false),
+        new("interactive-preview", "Interactive & Preview", "Interactive command consoles, AI agent chat, image inspection, and lightweight 3D preview.", WorkbenchIcons.Sparkles, IsExpandedByDefault: true),
     ];
 
     public static GalleryPageDescriptor HomeDescriptor { get; } = new(
@@ -216,6 +217,24 @@ public static class GalleryCatalog
             "WorkbenchUI.Wpf", "System.Windows.Controls", WorkbenchIcons.Toolbar,
             ["ToolBar", "ToolBarTray", "StatusBar", "GridSplitter", "shell"],
             _ => new ShellPage(), IsFullBleed: true),
+
+        // Interactive & Preview (4)
+        new("command-console", "CommandConsole", "Interactive engineering REPL with Up/Down history, Tab autocomplete, Ctrl+L clear, and severity coloring.", "interactive-preview",
+            "WorkbenchUI.Wpf", "WorkbenchUI.Wpf.Controls", WorkbenchIcons.Terminal,
+            ["CommandConsole", "repl", "terminal", "cli", "console", "history", "autocomplete"],
+            _ => new CommandConsolePage(), IsFeatured: true, Badge: "New", IsFullBleed: true),
+        new("agent-chat-view", "AgentChatView", "Role-differentiated AI agent conversation view with tool call cards, streaming, and suggestion chips.", "interactive-preview",
+            "WorkbenchUI.Wpf", "WorkbenchUI.Wpf.Controls", WorkbenchIcons.Chat,
+            ["AgentChatView", "ai", "agent", "chat", "assistant", "streaming", "tool"],
+            _ => new AgentChatViewPage(), IsFeatured: true, Badge: "New", IsFullBleed: true),
+        new("image-viewer", "ImageViewer", "Zoomable/pannable image previewer with cursor-centered scaling, rotation, and checkerboard backdrop.", "interactive-preview",
+            "WorkbenchUI.Wpf", "WorkbenchUI.Wpf.Controls", WorkbenchIcons.Image,
+            ["ImageViewer", "image", "preview", "zoom", "pan", "rotate"],
+            _ => new ImageViewerPage(), Badge: "New", IsFullBleed: true),
+        new("model-3d-preview", "Model3DPreview", "Zero-dependency pure WPF Viewport3D preview with orbit/pan/zoom, camera presets, and OBJ/STL loader.", "interactive-preview",
+            "WorkbenchUI.Wpf", "WorkbenchUI.Wpf.Controls", WorkbenchIcons.Wireframe,
+            ["Model3DPreview", "Model3DLoader", "3d", "obj", "stl", "preview", "viewport"],
+            _ => new Model3DPreviewPage(), Badge: "New", IsFullBleed: true),
     ];
 
     /// <summary>Gets all navigable pages including Home, catalog pages, and Settings.</summary>

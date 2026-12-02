@@ -1,0 +1,46 @@
+<UserControl x:Class="WorkbenchUI.Wpf.Gallery.Pages.AgentChatViewPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:wb="https://schemas.workbenchui.dev/wpf"
+             xmlns:controls="clr-namespace:WorkbenchUI.Wpf.Gallery.Controls"
+             mc:Ignorable="d">
+    <ScrollViewer Style="{StaticResource Gallery.PageScrollViewer}">
+        <StackPanel MaxWidth="980" HorizontalAlignment="Left">
+
+            <controls:GalleryPageHeader
+                Category="Interactive &amp; Preview"
+                Title="AgentChatView"
+                Description="Role-differentiated AI assistant transcript supporting collapsible tool-call diagnostics, streaming response indicator, starter suggestion chips, and Enter/Shift+Enter composer."
+                PackageName="WorkbenchUI.Wpf"
+                NamespaceName="WorkbenchUI.Wpf.Controls" />
+
+            <controls:ControlExample x:Name="ChatExample"
+                                     HeaderText="Interactive Engineering Agent Chat"
+                                     Description="Click a suggestion chip, send a prompt (Enter), or simulate a streaming tool-calling reply.">
+                <wb:AgentChatView x:Name="ChatView"
+                                  Height="440"
+                                  AutoAppendUserMessage="True"
+                                  MessageSubmitted="ChatView_MessageSubmitted"
+                                  CancelRequested="ChatView_CancelRequested" />
+
+                <controls:ControlExample.Options>
+                    <StackPanel>
+                        <Button x:Name="DemoTranscriptButton"
+                                Content="Load Tool-Call Thread"
+                                Style="{DynamicResource Wb.Button.Accent}"
+                                HorizontalAlignment="Left"
+                                Margin="0,0,0,8"
+                                Click="LoadDemo_Click" />
+                        <Button Content="Reset Empty State"
+                                Style="{DynamicResource Wb.Button.Subtle}"
+                                HorizontalAlignment="Left"
+                                Click="ClearChat_Click" />
+                    </StackPanel>
+                </controls:ControlExample.Options>
+            </controls:ControlExample>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

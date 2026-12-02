@@ -1,0 +1,48 @@
+<UserControl x:Class="WorkbenchUI.Wpf.Gallery.Pages.ImageViewerPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:wb="https://schemas.workbenchui.dev/wpf"
+             xmlns:controls="clr-namespace:WorkbenchUI.Wpf.Gallery.Controls"
+             mc:Ignorable="d">
+    <ScrollViewer Style="{StaticResource Gallery.PageScrollViewer}">
+        <StackPanel MaxWidth="980" HorizontalAlignment="Left">
+
+            <controls:GalleryPageHeader
+                Category="Interactive &amp; Preview"
+                Title="ImageViewer"
+                Description="Zoomable and pannable image inspector with cursor-centered mouse wheel scaling, 90-degree rotation, checkerboard backdrop, and double-click fit."
+                PackageName="WorkbenchUI.Wpf"
+                NamespaceName="WorkbenchUI.Wpf.Controls" />
+
+            <controls:ControlExample x:Name="ViewerExample"
+                                     HeaderText="Interactive Image Inspector"
+                                     Description="Scroll mouse wheel to zoom around cursor, left-drag to pan, or double-click to fit inside the viewport.">
+                <wb:ImageViewer x:Name="Viewer"
+                                Height="380" />
+
+                <controls:ControlExample.Options>
+                    <StackPanel>
+                        <wb:ToggleSwitch Content="ShowCheckerboard"
+                                         IsChecked="{Binding ElementName=Viewer, Path=ShowCheckerboard, Mode=TwoWay}" />
+                        <wb:ToggleSwitch Content="ShowToolbar"
+                                         Margin="0,10,0,0"
+                                         IsChecked="{Binding ElementName=Viewer, Path=ShowToolbar, Mode=TwoWay}" />
+                        <Button Content="Synthetic Pattern"
+                                Style="{DynamicResource Wb.Button.Accent}"
+                                HorizontalAlignment="Left"
+                                Margin="0,14,0,0"
+                                Click="LoadPattern_Click" />
+                        <Button Content="Unload (Empty State)"
+                                Style="{DynamicResource Wb.Button.Subtle}"
+                                HorizontalAlignment="Left"
+                                Margin="0,8,0,0"
+                                Click="Unload_Click" />
+                    </StackPanel>
+                </controls:ControlExample.Options>
+            </controls:ControlExample>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

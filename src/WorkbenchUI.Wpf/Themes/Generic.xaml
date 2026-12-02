@@ -29,6 +29,10 @@
         <ResourceDictionary Source="pack://application:,,,/WorkbenchUI.Wpf;component/Themes/Controls/NavigationView.xaml" />
         <ResourceDictionary Source="pack://application:,,,/WorkbenchUI.Wpf;component/Themes/Controls/ProcessRail.xaml" />
         <ResourceDictionary Source="pack://application:,,,/WorkbenchUI.Wpf;component/Themes/Controls/LogConsole.xaml" />
+        <ResourceDictionary Source="pack://application:,,,/WorkbenchUI.Wpf;component/Themes/Controls/CommandConsole.xaml" />
+        <ResourceDictionary Source="pack://application:,,,/WorkbenchUI.Wpf;component/Themes/Controls/AgentChatView.xaml" />
+        <ResourceDictionary Source="pack://application:,,,/WorkbenchUI.Wpf;component/Themes/Controls/ImageViewer.xaml" />
+        <ResourceDictionary Source="pack://application:,,,/WorkbenchUI.Wpf;component/Themes/Controls/Model3DPreview.xaml" />
         <ResourceDictionary Source="pack://application:,,,/WorkbenchUI.Wpf;component/Themes/Controls/ProgressDisplay.xaml" />
         <ResourceDictionary Source="pack://application:,,,/WorkbenchUI.Wpf;component/Themes/Controls/WorkbenchWindow.xaml" />
         <ResourceDictionary Source="pack://application:,,,/WorkbenchUI.Wpf;component/Themes/Controls/ToastHost.xaml" />

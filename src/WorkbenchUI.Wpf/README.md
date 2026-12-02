@@ -8,6 +8,7 @@ Zero-dependency theme foundation, semantic design tokens, built-in vector icons,
 - **Windowing & Shell**: `WorkbenchWindow`, `WorkbenchDialogWindow`, `WorkbenchMessageBox`, `NavigationView`, `WorkbenchRibbon`, `InfoBar`, `ToastHost`, `BusyOverlay`
 - **Engineering Inputs**: `NumericBox`, `NumericRangeBox`, `Vector3Box`, `MatrixBox`, `RangeSlider`, `PathBox`, `FileDropZone`, `EditableTextBox`, `SearchBox`, `CheckComboBox`, `KeyGestureBox`, `ToggleSwitch`, `ColorPicker`, `ColorEditor`, `DropDownButton`, `SplitButton`
 - **Data & Workflow**: `PropertyGrid`, `ModelTree`, `ColorMapLegend`, `ColorScaleEditor`, `LogConsole` / `LogBuffer`, `PlaybackBar`, `ProcessRail`, `ChapterHost`, `Wizard`, `StepIndicator`, `ProgressDisplay`, `ProgressRing`
+- **Interactive & Preview**: `CommandConsole`, `AgentChatView`, `ImageViewer`, `Model3DPreview` (`Model3DLoader`)
 - **Styled Standard Controls**: `Button`, `TextBox`, `PasswordBox`, `RichTextBox`, `ComboBox`, `CheckBox`, `RadioButton`, `ListBox`, `ListView` (`GridView`), `TreeView`, `DataGrid`, `TabControl`, `Menu`, `ToolBar`, `StatusBar`, `Expander`, `GroupBox`, `Slider`, `ProgressBar`, `ScrollBar`, `ToolTip`, `GridSplitter`
 
 ## Quick Start
