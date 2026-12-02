@@ -30,6 +30,21 @@ public class MultiHeaderColumn : INotifyPropertyChanged
     private DataTemplate? _cellEditingTemplate;
     private DataTemplate? _headerTemplate;
     private string? _toolTip;
+    private bool _wasGroup;
+
+    /// <summary>Initializes a new instance of the <see cref="MultiHeaderColumn"/> class.</summary>
+    public MultiHeaderColumn()
+    {
+        Children.CollectionChanged += (_, _) =>
+        {
+            var isGroup = IsGroup;
+            if (isGroup != _wasGroup)
+            {
+                _wasGroup = isGroup;
+                OnPropertyChanged(nameof(IsGroup));
+            }
+        };
+    }
 
     /// <summary>Gets the child columns nested under this group column.</summary>
     public ObservableCollection<MultiHeaderColumn> Children { get; } = [];
@@ -146,8 +161,8 @@ public class MultiHeaderColumn : INotifyPropertyChanged
         set => SetField(ref _toolTip, value);
     }
 
-    /// <summary>Gets whether this column acts as a parent group containing child columns.</summary>
-    public bool IsGroup => Children.Count > 0;
+    /// <summary>Gets whether this column acts as a parent group containing non-null child columns.</summary>
+    public bool IsGroup => Children.Any(static c => c is not null);
 
     /// <inheritdoc />
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -164,84 +179,127 @@ public class MultiHeaderColumn : INotifyPropertyChanged
     /// <summary>Returns the representative leftmost leaf column displayed when a group is collapsed.</summary>
     public MultiHeaderColumn GetCollapsedLeaf() => GetCollapsedLeafCore(new HashSet<MultiHeaderColumn>());
 
-    private int GetVisibleLeafCountCore(HashSet<MultiHeaderColumn> visited)
+    private int GetVisibleLeafCountCore(HashSet<MultiHeaderColumn> ancestors)
     {
-        if (!visited.Add(this))
+        if (!ancestors.Add(this))
         {
-            return 1;
+            return 0;
         }
 
-        if (!IsGroup || !IsExpanded)
+        try
         {
-            return 1;
-        }
-
-        var count = 0;
-        foreach (var child in Children)
-        {
-            if (child is not null)
+            if (!IsGroup || !IsExpanded)
             {
-                count += child.GetVisibleLeafCountCore(visited);
+                return 1;
             }
-        }
 
-        return Math.Max(count, 1);
+            var count = 0;
+            foreach (var child in Children)
+            {
+                if (child is not null)
+                {
+                    count += child.GetVisibleLeafCountCore(ancestors);
+                }
+            }
+
+            return Math.Max(count, 1);
+        }
+        finally
+        {
+            ancestors.Remove(this);
+        }
     }
 
-    private int GetMaxDepthCore(HashSet<MultiHeaderColumn> visited)
+    private int GetMaxDepthCore(HashSet<MultiHeaderColumn> ancestors)
     {
-        if (!visited.Add(this) || !IsGroup)
+        if (!ancestors.Add(this))
         {
-            return 1;
+            return 0;
         }
 
-        var max = 0;
-        foreach (var child in Children)
+        try
         {
-            if (child is not null)
+            if (!IsGroup)
             {
-                max = Math.Max(max, child.GetMaxDepthCore(visited));
+                return 1;
             }
-        }
 
-        return 1 + max;
+            var max = 0;
+            foreach (var child in Children)
+            {
+                if (child is not null)
+                {
+                    max = Math.Max(max, child.GetMaxDepthCore(ancestors));
+                }
+            }
+
+            return 1 + max;
+        }
+        finally
+        {
+            ancestors.Remove(this);
+        }
     }
 
-    private int GetVisibleDepthCore(HashSet<MultiHeaderColumn> visited)
+    private int GetVisibleDepthCore(HashSet<MultiHeaderColumn> ancestors)
     {
-        if (!visited.Add(this) || !IsGroup || !IsExpanded)
+        if (!ancestors.Add(this))
         {
-            return 1;
+            return 0;
         }
 
-        var max = 0;
-        foreach (var child in Children)
+        try
         {
-            if (child is not null)
+            if (!IsGroup || !IsExpanded)
             {
-                max = Math.Max(max, child.GetVisibleDepthCore(visited));
+                return 1;
             }
-        }
 
-        return 1 + max;
+            var max = 0;
+            foreach (var child in Children)
+            {
+                if (child is not null)
+                {
+                    max = Math.Max(max, child.GetVisibleDepthCore(ancestors));
+                }
+            }
+
+            return 1 + max;
+        }
+        finally
+        {
+            ancestors.Remove(this);
+        }
     }
 
-    private MultiHeaderColumn GetCollapsedLeafCore(HashSet<MultiHeaderColumn> visited)
+    private MultiHeaderColumn GetCollapsedLeafCore(HashSet<MultiHeaderColumn> ancestors)
     {
-        if (!visited.Add(this) || !IsGroup)
+        if (!ancestors.Add(this))
         {
             return this;
         }
 
-        foreach (var child in Children)
+        try
         {
-            if (child is not null)
+            if (!IsGroup)
             {
-                return child.GetCollapsedLeafCore(visited);
+                return this;
             }
-        }
 
-        return this;
+            foreach (var child in Children)
+            {
+                if (child is not null)
+                {
+                    return child.GetCollapsedLeafCore(ancestors);
+                }
+            }
+
+            return this;
+        }
+        finally
+        {
+            ancestors.Remove(this);
+        }
     }
 
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null) =>

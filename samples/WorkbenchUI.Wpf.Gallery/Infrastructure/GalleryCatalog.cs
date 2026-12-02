@@ -144,7 +144,7 @@ public static class GalleryCatalog
             ["KeyGestureBox", "shortcut", "hotkey", "KeyGesture"],
             _ => new KeyGestureBoxPage(), IsFullBleed: true),
 
-        // Data & Visualization (5)
+        // Data & Visualization (6)
         new("property-grid", "PropertyGrid", "Typed property inspector with search filtering, categories, and dynamic items.", "data-viz",
             "WorkbenchUI.Wpf", "WorkbenchUI.Wpf.Controls", WorkbenchIcons.Properties,
             ["PropertyGrid", "inspector", "properties", "PropertyItem"],
