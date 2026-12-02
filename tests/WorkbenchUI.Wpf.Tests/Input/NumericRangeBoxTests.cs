@@ -123,11 +123,17 @@ public class NumericRangeBoxTests
     {
         StaTestRunner.Run(() =>
         {
-            var nanLower = new NumericRangeBox { LowerValue = double.NaN, UpperValue = 10.0 };
+            var nanLower = new NumericRangeBox { LowerValue = double.NaN, UpperValue = null };
             Assert.False(nanLower.IsRangeValid);
 
-            var nanUpper = new NumericRangeBox { LowerValue = 1.0, UpperValue = double.NaN };
+            var nanUpper = new NumericRangeBox { LowerValue = null, UpperValue = double.NaN };
             Assert.False(nanUpper.IsRangeValid);
+
+            var nanLowerWithValue = new NumericRangeBox { LowerValue = double.NaN, UpperValue = 10.0 };
+            Assert.False(nanLowerWithValue.IsRangeValid);
+
+            var nanUpperWithValue = new NumericRangeBox { LowerValue = 1.0, UpperValue = double.NaN };
+            Assert.False(nanUpperWithValue.IsRangeValid);
 
             var badLimits = new NumericRangeBox { Minimum = 100.0, Maximum = 10.0, LowerValue = 20.0, UpperValue = 50.0 };
             Assert.False(badLimits.IsRangeValid);
@@ -136,16 +142,44 @@ public class NumericRangeBoxTests
             Assert.False(outOfRange.IsRangeValid);
 
             // NumericBox with Minimum > Maximum must not throw during Spin keyboard interaction.
-            var nb = new NumericBox { Minimum = 100.0, Maximum = 10.0, Value = 50.0 };
-            nb.ApplyTemplate();
-            nb.RaiseEvent(new System.Windows.Input.KeyEventArgs(
-                System.Windows.Input.Keyboard.PrimaryDevice,
-                new DummyPresentationSource(),
-                0,
-                System.Windows.Input.Key.Up)
+            var theme = new WorkbenchTheme();
+            Application.Current!.Resources.MergedDictionaries.Add(theme);
+            try
             {
-                RoutedEvent = UIElement.PreviewKeyDownEvent,
-            });
+                var nb = new NumericBox { Minimum = 100.0, Maximum = 10.0, Value = 50.0 };
+                nb.BeginInit();
+                nb.EndInit();
+                nb.Measure(new Size(160, 32));
+                nb.Arrange(new Rect(0, 0, 160, 32));
+                nb.UpdateLayout();
+
+                var tb = Assert.IsType<System.Windows.Controls.TextBox>(nb.Template.FindName("PART_TextBox", nb));
+                var upArgs = new System.Windows.Input.KeyEventArgs(
+                    System.Windows.Input.Keyboard.PrimaryDevice,
+                    new DummyPresentationSource(),
+                    0,
+                    System.Windows.Input.Key.Up)
+                {
+                    RoutedEvent = UIElement.PreviewKeyDownEvent,
+                };
+                tb.RaiseEvent(upArgs);
+                Assert.True(upArgs.Handled);
+
+                var downArgs = new System.Windows.Input.KeyEventArgs(
+                    System.Windows.Input.Keyboard.PrimaryDevice,
+                    new DummyPresentationSource(),
+                    0,
+                    System.Windows.Input.Key.Down)
+                {
+                    RoutedEvent = UIElement.PreviewKeyDownEvent,
+                };
+                tb.RaiseEvent(downArgs);
+                Assert.True(downArgs.Handled);
+            }
+            finally
+            {
+                Application.Current.Resources.MergedDictionaries.Remove(theme);
+            }
         });
     }
 

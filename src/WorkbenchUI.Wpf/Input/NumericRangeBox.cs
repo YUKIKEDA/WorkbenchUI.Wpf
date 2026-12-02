@@ -408,13 +408,13 @@ public class NumericRangeBox : Control
     {
         if (_lowerBox is not null)
         {
-            _lowerBox.Value = LowerValue;
+            _lowerBox.SetCurrentValue(NumericBox.ValueProperty, LowerValue);
             _lowerBox.RefreshDisplayText();
         }
 
         if (_upperBox is not null)
         {
-            _upperBox.Value = UpperValue;
+            _upperBox.SetCurrentValue(NumericBox.ValueProperty, UpperValue);
             _upperBox.RefreshDisplayText();
         }
     }

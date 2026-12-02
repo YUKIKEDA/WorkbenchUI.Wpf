@@ -180,4 +180,65 @@ public class EditableTextBoxTests
             }
         });
     }
+
+    [Fact]
+    public void CommitOnLostFocus_CommitsWhenLeavingActionButton_AndExcludesOnlyContextMenu()
+    {
+        StaTestRunner.Run(() =>
+        {
+            var theme = new WorkbenchTheme();
+            Application.Current!.Resources.MergedDictionaries.Add(theme);
+            try
+            {
+                var box = new EditableTextBox { Text = "Start", CommitOnLostFocus = true, IsEditing = true };
+                box.BeginInit();
+                box.EndInit();
+                box.Measure(new Size(320, 32));
+                box.Arrange(new Rect(0, 0, 320, 32));
+                box.UpdateLayout();
+
+                var tb = Assert.IsType<TextBox>(box.Template.FindName("PART_TextBox", box));
+                var commitBtn = Assert.IsAssignableFrom<ButtonBase>(box.Template.FindName("PART_CommitButton", box));
+                var externalControl = new TextBox();
+
+                // Focus moving into a ContextMenu item must keep editing open.
+                var contextMenu = new ContextMenu();
+                var contextMenuItem = new MenuItem { Header = "Paste" };
+                contextMenu.Items.Add(contextMenuItem);
+                tb.Text = "StillEditing";
+                tb.RaiseEvent(new KeyboardFocusChangedEventArgs(Keyboard.PrimaryDevice, 0, tb, contextMenuItem)
+                {
+                    RoutedEvent = UIElement.LostKeyboardFocusEvent,
+                });
+                Assert.True(box.IsEditing);
+                Assert.Equal("Start", box.Text);
+
+                // Focus moving from PART_CommitButton to an external control must commit.
+                tb.Text = "CommittedViaTab";
+                commitBtn.RaiseEvent(new KeyboardFocusChangedEventArgs(Keyboard.PrimaryDevice, 0, commitBtn, externalControl)
+                {
+                    RoutedEvent = UIElement.LostKeyboardFocusEvent,
+                });
+                Assert.False(box.IsEditing);
+                Assert.Equal("CommittedViaTab", box.Text);
+
+                // Focus moving into a top-level Menu item (not ContextMenu) must commit.
+                box.BeginEdit();
+                tb.Text = "CommittedToMenu";
+                var topMenu = new Menu();
+                var topMenuItem = new MenuItem { Header = "File" };
+                topMenu.Items.Add(topMenuItem);
+                tb.RaiseEvent(new KeyboardFocusChangedEventArgs(Keyboard.PrimaryDevice, 0, tb, topMenuItem)
+                {
+                    RoutedEvent = UIElement.LostKeyboardFocusEvent,
+                });
+                Assert.False(box.IsEditing);
+                Assert.Equal("CommittedToMenu", box.Text);
+            }
+            finally
+            {
+                Application.Current.Resources.MergedDictionaries.Remove(theme);
+            }
+        });
+    }
 }
