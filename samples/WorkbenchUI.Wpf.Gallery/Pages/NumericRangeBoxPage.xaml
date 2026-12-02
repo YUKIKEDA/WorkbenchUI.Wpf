@@ -1,0 +1,98 @@
+<UserControl x:Class="WorkbenchUI.Wpf.Gallery.Pages.NumericRangeBoxPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:wb="https://schemas.workbenchui.dev/wpf"
+             xmlns:controls="clr-namespace:WorkbenchUI.Wpf.Gallery.Controls"
+             mc:Ignorable="d">
+    <ScrollViewer Style="{StaticResource Gallery.PageScrollViewer}">
+        <StackPanel MaxWidth="980" HorizontalAlignment="Left">
+
+            <controls:GalleryPageHeader
+                Category="Engineering Inputs"
+                Title="NumericRangeBox"
+                Description="Paired lower and upper NumericBox editors for physical bounds, safety limits, and sweep intervals with AutoOrder, AllowEqual validation, and shared unit conversion."
+                PackageName="WorkbenchUI.Wpf"
+                NamespaceName="WorkbenchUI.Wpf.Controls" />
+
+            <!-- Card 1: Interactive Range Bounds -->
+            <controls:ControlExample x:Name="PlaygroundExample"
+                                     HeaderText="Interactive NumericRangeBox"
+                                     Description="Supports nullable bounds (empty = unbounded), shared Format and Unit, AutoOrder swapping, and strict Lower &lt; Upper enforcement.">
+                <StackPanel HorizontalAlignment="Left">
+                    <wb:NumericRangeBox x:Name="StressRange"
+                                        MaxWidth="520"
+                                        HorizontalAlignment="Left"
+                                        LowerValue="0"
+                                        UpperValue="250"
+                                        Unit="MPa"
+                                        Format="G4"
+                                        RangeChanged="StressRange_RangeChanged" />
+
+                    <Border Background="{DynamicResource Wb.Brush.Surface.Panel}"
+                            BorderBrush="{DynamicResource Wb.Brush.Border.Default}"
+                            BorderThickness="1"
+                            CornerRadius="3"
+                            Padding="10,6"
+                            Margin="0,12,0,0"
+                            HorizontalAlignment="Left">
+                        <TextBlock FontFamily="{DynamicResource Wb.FontFamily.Monospace}"
+                                   FontSize="{DynamicResource Wb.FontSize.S}">
+                            <Run Text="Range = [" /><Run Text="{Binding ElementName=StressRange, Path=LowerValue, TargetNullValue=-∞}" /><Run Text=", " /><Run Text="{Binding ElementName=StressRange, Path=UpperValue, TargetNullValue=+∞}" /><Run Text="]  |  IsRangeValid = " /><Run Text="{Binding ElementName=StressRange, Path=IsRangeValid, Mode=OneWay}" />
+                        </TextBlock>
+                    </Border>
+
+                    <TextBlock x:Name="ValidationBanner"
+                               Margin="0,6,0,0"
+                               Foreground="{DynamicResource Wb.Brush.Error}"
+                               FontSize="{DynamicResource Wb.FontSize.S}"
+                               Text="{Binding ElementName=StressRange, Path=ValidationError, Mode=OneWay}" />
+
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <Button Content="Swap" Click="Swap_Click" Margin="0,0,8,0" />
+                        <Button Content="Invert (Test Error)" Click="Invert_Click" Margin="0,0,8,0" />
+                        <Button Content="Clear" Style="{DynamicResource Wb.Button.Subtle}" Click="Clear_Click" />
+                    </StackPanel>
+                </StackPanel>
+
+                <controls:ControlExample.Options>
+                    <StackPanel>
+                        <wb:ToggleSwitch Content="AutoOrder"
+                                         IsChecked="{Binding ElementName=StressRange, Path=AutoOrder, Mode=TwoWay}" />
+                        <wb:ToggleSwitch Content="AllowEqual"
+                                         Margin="0,10,0,0"
+                                         IsChecked="{Binding ElementName=StressRange, Path=AllowEqual, Mode=TwoWay}" />
+                        <wb:ToggleSwitch Content="IsReadOnly"
+                                         Margin="0,10,0,0"
+                                         IsChecked="{Binding ElementName=StressRange, Path=IsReadOnly, Mode=TwoWay}" />
+                    </StackPanel>
+                </controls:ControlExample.Options>
+            </controls:ControlExample>
+
+            <!-- Card 2: Custom Labels & Scientific Notation -->
+            <controls:ControlExample x:Name="LabelsExample"
+                                     HeaderText="Frequency Sweep &amp; Open Bounds"
+                                     Description="Customize LowerLabel, UpperLabel, and Separator cleanly; leave one side empty for half-open bounds.">
+                <StackPanel MaxWidth="520" HorizontalAlignment="Left">
+                    <wb:NumericRangeBox LowerLabel="f₀"
+                                        UpperLabel="f₁"
+                                        Separator="→"
+                                        LowerValue="10"
+                                        UpperValue="2000"
+                                        Minimum="0.1"
+                                        Maximum="20000"
+                                        Unit="Hz"
+                                        Margin="0,0,0,10" />
+                    <wb:NumericRangeBox LowerLabel="Threshold ≥"
+                                        UpperLabel=""
+                                        Separator=""
+                                        LowerValue="1e-6"
+                                        UpperValue="{x:Null}"
+                                        Format="E2" />
+                </StackPanel>
+            </controls:ControlExample>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

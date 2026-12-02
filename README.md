@@ -84,9 +84,9 @@ Reference semantic brushes via `DynamicResource` so custom UI reacts automatical
 
 | Category | Controls & Helpers |
 | --- | --- |
-| **Theming & Icons** | `WorkbenchTheme`, `ThemeManager`, `WorkbenchThemeVariant`, `WorkbenchIcon`, `WorkbenchIcons`, `ButtonAssist` |
+| **Theming & Icons** | `WorkbenchTheme`, `ThemeManager`, `WorkbenchThemeVariant`, `WorkbenchIcon`, `WorkbenchIcons` (100+ vector icons), `ButtonAssist` |
 | **Windows & Shell** | `WorkbenchWindow`, `WorkbenchDialogWindow`, `WorkbenchMessageBox`, `NavigationView` (`NavigationViewItem`, `NavigationViewItemHeader`, `NavigationViewItemSeparator`), `WorkbenchRibbon`, `InfoBar`, `ToastHost`, `BusyOverlay` |
-| **Engineering Inputs** | `NumericBox` (`double?`, scientific notation, `IUnitProvider`), `Vector3Box`, `MatrixBox`, `RangeSlider`, `PathBox`, `SearchBox`, `CheckComboBox`, `KeyGestureBox`, `ToggleSwitch`, `ColorPicker`, `ColorEditor`, `DropDownButton`, `SplitButton` |
+| **Engineering Inputs** | `NumericBox` (`double?`, scientific notation, `IUnitProvider`), `NumericRangeBox`, `Vector3Box`, `MatrixBox`, `RangeSlider`, `PathBox`, `FileDropZone`, `EditableTextBox`, `SearchBox`, `CheckComboBox`, `KeyGestureBox`, `ToggleSwitch`, `ColorPicker`, `ColorEditor`, `DropDownButton`, `SplitButton` |
 | **Data & Post-Processing** | `PropertyGrid` (`PropertyItem`, `TextPropertyItem`, `BoolPropertyItem`, `NumericPropertyItem`, `ChoicePropertyItem`, `PathPropertyItem`, `ColorPropertyItem`, `Vector3PropertyItem`), `ModelTree` (`TreeNode`, `ITreeNode`, `IRenamableNode`), `ColorMapLegend`, `ColorScale`, `ColorScaleEditor`, `LogConsole`, `LogBuffer`, `DataGridAssist` |
 | **Workflow & Progress** | `PlaybackBar`, `ProcessRail`, `ChapterHost`, `Wizard`, `WizardStep`, `StepIndicator`, `ProgressDisplay`, `ProgressRing` |
 | **Styled Standard WPF Controls** | `Button`, `TextBox`, `PasswordBox`, `RichTextBox`, `ComboBox`, `CheckBox`, `RadioButton`, `ListBox`, `ListView` (`GridView`), `TreeView`, `DataGrid`, `TabControl`, `Menu`, `ToolBar`, `StatusBar`, `Expander`, `GroupBox`, `Slider`, `ProgressBar`, `ScrollBar`, `ToolTip`, `GridSplitter` |

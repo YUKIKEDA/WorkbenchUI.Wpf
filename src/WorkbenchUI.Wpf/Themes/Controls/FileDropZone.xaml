@@ -1,0 +1,167 @@
+<!--
+    Default style for FileDropZone.
+    Rounded dashed drop target with browse button and selected-path list.
+-->
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:wb="clr-namespace:WorkbenchUI.Wpf.Controls">
+
+    <BooleanToVisibilityConverter x:Key="Wb.FileDropZone.BoolToVisibility" />
+
+    <Style x:Key="Wb.FileDropZone.RemoveChipButton" TargetType="{x:Type Button}">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Width" Value="18" />
+        <Setter Property="Height" Value="18" />
+        <Setter Property="Foreground" Value="{DynamicResource Wb.Brush.Text.Secondary}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Button}">
+                    <Border x:Name="Root" Background="Transparent" CornerRadius="2">
+                        <wb:WorkbenchIcon Icon="{x:Static wb:WorkbenchIcons.Close}"
+                                          Size="10"
+                                          Foreground="{TemplateBinding Foreground}" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource Wb.Brush.State.Hover}" />
+                            <Setter Property="Foreground" Value="{DynamicResource Wb.Brush.Text.Primary}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="{x:Type wb:FileDropZone}">
+        <Setter Property="AllowDrop" Value="True" />
+        <Setter Property="Background" Value="{DynamicResource Wb.Brush.Surface.Panel}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Wb.Brush.Border.Strong}" />
+        <Setter Property="Foreground" Value="{DynamicResource Wb.Brush.Text.Primary}" />
+        <Setter Property="Padding" Value="14,12" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type wb:FileDropZone}">
+                    <StackPanel>
+                        <Grid>
+                            <Border x:Name="DropBackground"
+                                    Background="{TemplateBinding Background}"
+                                    CornerRadius="4" />
+                            <Rectangle x:Name="DropOutline"
+                                       RadiusX="4"
+                                       RadiusY="4"
+                                       Stroke="{TemplateBinding BorderBrush}"
+                                       StrokeThickness="1.2"
+                                       StrokeDashArray="4 3"
+                                       Fill="Transparent"
+                                       IsHitTestVisible="False" />
+                            <StackPanel Margin="{TemplateBinding Padding}"
+                                        HorizontalAlignment="Center">
+                                <wb:WorkbenchIcon x:Name="UploadIcon"
+                                                  Icon="{x:Static wb:WorkbenchIcons.CloudUpload}"
+                                                  Size="24"
+                                                  Margin="0,0,0,6"
+                                                  Foreground="{DynamicResource Wb.Brush.Text.Secondary}" />
+                                <TextBlock Text="{TemplateBinding Title}"
+                                           Foreground="{TemplateBinding Foreground}"
+                                           FontWeight="SemiBold"
+                                           HorizontalAlignment="Center"
+                                           TextAlignment="Center"
+                                           TextWrapping="Wrap" />
+                                <TextBlock x:Name="SubtitleText"
+                                           Text="{TemplateBinding Subtitle}"
+                                           Foreground="{DynamicResource Wb.Brush.Text.Secondary}"
+                                           FontSize="{DynamicResource Wb.FontSize.S}"
+                                           HorizontalAlignment="Center"
+                                           TextAlignment="Center"
+                                           TextWrapping="Wrap"
+                                           Margin="0,3,0,0" />
+                                <StackPanel Orientation="Horizontal"
+                                            HorizontalAlignment="Center"
+                                            Margin="0,10,0,0">
+                                    <Button x:Name="PART_BrowseButton"
+                                            Content="Browse..."
+                                            wb:ButtonAssist.Icon="{x:Static wb:WorkbenchIcons.FolderOpen}"
+                                            Padding="10,4" />
+                                    <Button x:Name="PART_ClearButton"
+                                            Content="Clear"
+                                            Style="{DynamicResource Wb.Button.Subtle}"
+                                            Margin="8,0,0,0"
+                                            Padding="8,4"
+                                            Visibility="{Binding HasSelection, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Wb.FileDropZone.BoolToVisibility}}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Grid>
+
+                        <ItemsControl ItemsSource="{TemplateBinding SelectedPaths}"
+                                      Margin="0,8,0,0"
+                                      Visibility="{Binding HasSelection, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Wb.FileDropZone.BoolToVisibility}}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="{DynamicResource Wb.Brush.Surface.Input}"
+                                            BorderBrush="{DynamicResource Wb.Brush.Border.Default}"
+                                            BorderThickness="1"
+                                            CornerRadius="{DynamicResource Wb.CornerRadius}"
+                                            Padding="8,4"
+                                            Margin="0,0,0,4"
+                                            ToolTip="{Binding}">
+                                        <DockPanel>
+                                            <Button x:Name="PART_RemoveItemButton"
+                                                    DockPanel.Dock="Right"
+                                                    Tag="{Binding}"
+                                                    Style="{StaticResource Wb.FileDropZone.RemoveChipButton}"
+                                                    ToolTip="Remove" />
+                                            <wb:WorkbenchIcon DockPanel.Dock="Left"
+                                                              Icon="{x:Static wb:WorkbenchIcons.File}"
+                                                              Size="13"
+                                                              Margin="0,0,6,0"
+                                                              Foreground="{DynamicResource Wb.Brush.Text.Secondary}" />
+                                            <TextBlock Text="{Binding}"
+                                                       VerticalAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       FontFamily="{DynamicResource Wb.FontFamily.Monospace}"
+                                                       FontSize="{DynamicResource Wb.FontSize.S}" />
+                                        </DockPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Subtitle" Value="{x:Null}">
+                            <Setter TargetName="SubtitleText" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                        <Trigger Property="Subtitle" Value="">
+                            <Setter TargetName="SubtitleText" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="DropOutline" Property="Stroke" Value="{DynamicResource Wb.Brush.Border.Focus}" />
+                        </Trigger>
+                        <Trigger Property="IsDragOver" Value="True">
+                            <Setter TargetName="DropBackground" Property="Background" Value="{DynamicResource Wb.Brush.Accent.Muted}" />
+                            <Setter TargetName="DropOutline" Property="Stroke" Value="{DynamicResource Wb.Brush.Accent.Default}" />
+                            <Setter TargetName="UploadIcon" Property="Foreground" Value="{DynamicResource Wb.Brush.Accent.Default}" />
+                        </Trigger>
+                        <Trigger Property="IsDragInvalid" Value="True">
+                            <Setter TargetName="DropOutline" Property="Stroke" Value="{DynamicResource Wb.Brush.Error}" />
+                            <Setter TargetName="UploadIcon" Property="Foreground" Value="{DynamicResource Wb.Brush.Error}" />
+                        </Trigger>
+                        <Trigger Property="IsReadOnly" Value="True">
+                            <Setter TargetName="PART_BrowseButton" Property="IsEnabled" Value="False" />
+                            <Setter TargetName="PART_ClearButton" Property="IsEnabled" Value="False" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Opacity" Value="0.6" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+</ResourceDictionary>

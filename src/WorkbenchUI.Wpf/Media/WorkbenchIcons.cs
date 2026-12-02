@@ -98,6 +98,46 @@ public static class WorkbenchIcons
         ["Menu"] = "M2.5,4.5 H13.5 M2.5,8 H13.5 M2.5,11.5 H13.5",
         ["ArrowRight"] = "M2.5,8 H13.5 M9.5,4 L13.5,8 L9.5,12",
         ["ArrowLeft"] = "M13.5,8 H2.5 M6.5,4 L2.5,8 L6.5,12",
+
+        // ---- UI Controls & Shell ----
+        ["ToggleOn"] = "M5,5 H11 A3,3 0 0 1 11,11 H5 A3,3 0 0 1 5,5 Z M11,6.5 A1.5,1.5 0 1 1 11,9.5 A1.5,1.5 0 1 1 11,6.5",
+        ["Sliders"] = "M2,4 H14 M2,8 H14 M2,12 H14 M5.5,2.5 V5.5 M10.5,6.5 V9.5 M6.5,10.5 V13.5",
+        ["Range"] = "M2,5 V11 M14,5 V11 M2,8 H14 M5.5,5.5 L3,8 L5.5,10.5 M10.5,5.5 L13,8 L10.5,10.5",
+        ["Hash"] = "M5.5,2.5 L4,13.5 M11.5,2.5 L10,13.5 M2.5,5.8 H13.5 M2,10.2 H13",
+        ["Keyboard"] = "M1.5,4 H14.5 V12 H1.5 Z M4,6.8 H5.2 M7.4,6.8 H8.6 M10.8,6.8 H12 M5,9.5 H11",
+        ["CursorClick"] = "M4,3 L4,12.5 L6.8,9.8 L9.2,13.5 L10.8,12.6 L8.5,8.8 L12.2,8.5 Z M11,2 L12.5,3.5 M13,5.5 H14.8 M1.5,2.5 L3,4",
+        ["Palette"] = "M8,2 A6,6 0 1 0 14,8 C14,9.2 12.8,9.8 11.8,9.8 H10.2 A1.4,1.4 0 0 0 9.2,12.2 C9.8,13 9.2,14 8,14 M5.4,6.2 H5.6 M8,5 H8.2 M10.6,6.2 H10.8",
+        ["Matrix"] = "M4.5,2.5 H2.5 V13.5 H4.5 M11.5,2.5 H13.5 V13.5 H11.5 M5.5,5.5 H7 M9,5.5 H10.5 M5.5,10.5 H7 M9,10.5 H10.5",
+        ["Table"] = "M2,2.5 H14 V13.5 H2 Z M2,6 H14 M6,6 V13.5 M10,6 V13.5",
+        ["Window"] = "M1.5,2.5 H14.5 V13.5 H1.5 Z M1.5,5.8 H14.5 M3.8,4.1 H4 M5.8,4.1 H6",
+        ["Sidebar"] = "M1.5,2.5 H14.5 V13.5 H1.5 Z M5.5,2.5 V13.5 M3,5.2 H4 M3,7.5 H4 M3,9.8 H4",
+        ["Toolbar"] = "M1.5,4.5 H14.5 V11.5 H1.5 Z M3.5,6.8 H5.5 V9.2 H3.5 Z M7.5,6.5 V9.5 M9.5,6.8 H12.5 M9.5,9.2 H11.5",
+        ["Ribbon"] = "M1.5,5 H14.5 V13 H1.5 Z M2.5,3 H5.5 V5 M6.8,3 H9.8 V5 M6,5 V13 M10.5,5 V13",
+        ["Bell"] = "M4.5,11 V7 A3.5,3.5 0 0 1 11.5,7 V11 L13,12.5 H3 Z M6.5,12.5 A1.5,1.5 0 0 0 9.5,12.5 M8,2.2 V3.5",
+        ["Sparkles"] = "M7,2 L8.3,5.7 L12,7 L8.3,8.3 L7,12 L5.7,8.3 L2,7 L5.7,5.7 Z M12.2,9.8 L12.9,11.5 L14.5,12.2 L12.9,12.9 L12.2,14.5 L11.5,12.9 L9.8,12.2 L11.5,11.5 Z",
+        ["Checklist"] = "M2.5,4 L3.8,5.3 L6,2.8 M7.5,4.2 H13.5 M2.5,8 L3.8,9.3 L6,6.8 M7.5,8.2 H13.5 M2.5,12 L3.8,13.3 L6,10.8 M7.5,12.2 H13.5",
+        ["Properties"] = "M2,3 H14 V13 H2 Z M4.5,6 H6.5 M8.5,6 H11.5 M4.5,8.5 H6.5 M8.5,8.5 H11.5 M4.5,11 H6.5 M8.5,11 H11.5",
+        ["Rename"] = "M2,4.5 H7 M11,4.5 H14 V11.5 H11 M7,11.5 H2 V4.5 M9,2.5 V13.5 M7.5,2.5 H10.5 M7.5,13.5 H10.5",
+        ["CloudUpload"] = "M4.5,11.5 H3.8 A2.8,2.8 0 0 1 3.6,6 A4.2,4.2 0 0 1 11.7,5.3 A2.9,2.9 0 0 1 12.2,11.5 H11.5 M8,14 V8 M5.6,10.4 L8,8 L10.4,10.4",
+
+        // ---- Terminal, AI, Chat, Media & General ----
+        ["Terminal"] = "M1.5,2.5 H14.5 V13.5 H1.5 Z M4,6 L6.8,8 L4,10 M8,10 H11.5",
+        ["Command"] = "M5.5,5.5 H10.5 V10.5 H5.5 Z M5.5,5.5 V3.8 A1.8,1.8 0 1 0 3.7,5.5 H5.5 M10.5,5.5 V3.8 A1.8,1.8 0 1 1 12.3,5.5 H10.5 M5.5,10.5 V12.2 A1.8,1.8 0 1 1 3.7,10.5 H5.5 M10.5,10.5 V12.2 A1.8,1.8 0 1 0 12.3,10.5 H10.5",
+        ["Chat"] = "M2.5,3 H13.5 V10.5 H6.5 L3.5,13.5 V10.5 H2.5 Z M5.2,5.8 H10.8 M5.2,7.8 H8.8",
+        ["Bot"] = "M8,2 V4 M6.5,2 H9.5 M3,4.5 H13 V12.5 H3 Z M6,7.8 H6.2 M10,7.8 H10.2 M6,10.3 H10 M1.5,8.5 H3 M13,8.5 H14.5",
+        ["User"] = "M10.5,5 A2.5,2.5 0 1 1 5.5,5 A2.5,2.5 0 1 1 10.5,5 M2.8,13.5 A5.2,4.5 0 0 1 13.2,13.5",
+        ["Send"] = "M2,2.5 L14,8 L2,13.5 L4.2,8 Z M4.2,8 H9.5",
+        ["Wrench"] = "M11.8,2.2 A3.2,3.2 0 0 0 8.2,6.5 L2.5,12.2 L3.8,13.5 L9.5,7.8 A3.2,3.2 0 0 0 13.8,4.2 L11.5,6.5 L9.5,4.5 Z",
+        ["Image"] = "M2,2.5 H14 V13.5 H2 Z M3.2,11.5 L6.5,7.5 L9,10.5 L11,8.3 L13,11.5 M6.3,5.5 A1.1,1.1 0 1 1 4.1,5.5 A1.1,1.1 0 1 1 6.3,5.5",
+        ["Wireframe"] = "M8,2 L13.5,5 V11 L8,14 L2.5,11 V5 Z M2.5,5 L8,8 L13.5,5 M8,8 V14 M8,2 L8,8 M2.5,11 L8,8 L13.5,11",
+        ["RotateLeft"] = "M4,5.5 A5.2,5.2 0 1 1 4,10.5 M3.5,2.5 V6 H7",
+        ["RotateRight"] = "M12,5.5 A5.2,5.2 0 1 0 12,10.5 M12.5,2.5 V6 H9",
+        ["Maximize"] = "M10,2.5 H13.5 V6 M13.5,2.5 L9.5,6.5 M6,13.5 H2.5 V10 M2.5,13.5 L6.5,9.5",
+        ["Minimize"] = "M2.5,6 H6 V2.5 M6,6 L2,2 M13.5,10 H10 V13.5 M10,10 L14,14",
+        ["Paperclip"] = "M10.8,5 L5.5,10.3 A1.6,1.6 0 0 0 7.8,12.6 L13,7.4 A2.8,2.8 0 0 0 9,3.4 L3.6,8.8 A4,4 0 0 0 9.2,14.4",
+        ["Pin"] = "M5.5,2.5 H10.5 M6.5,2.5 L5.5,7.5 L3.8,9.5 H12.2 L10.5,7.5 L9.5,2.5 M8,9.5 V14.5",
+        ["Unlock"] = "M3.5,7 H12.5 V14 H3.5 Z M5.5,7 V4.8 A2.5,2.5 0 0 1 10.3,4 M8,9.8 V11.2",
+        ["Code"] = "M5.2,4.5 L2,8 L5.2,11.5 M10.8,4.5 L14,8 L10.8,11.5 M9,3 L7,13",
     };
 
     private static readonly Dictionary<string, Geometry> Cache = [];
@@ -295,4 +335,76 @@ public static class WorkbenchIcons
     public static Geometry ArrowRight => Get(nameof(ArrowRight));
     /// <summary>Gets the ArrowLeft icon geometry.</summary>
     public static Geometry ArrowLeft => Get(nameof(ArrowLeft));
+    /// <summary>Gets the ToggleOn icon geometry.</summary>
+    public static Geometry ToggleOn => Get(nameof(ToggleOn));
+    /// <summary>Gets the Sliders icon geometry.</summary>
+    public static Geometry Sliders => Get(nameof(Sliders));
+    /// <summary>Gets the Range icon geometry.</summary>
+    public static Geometry Range => Get(nameof(Range));
+    /// <summary>Gets the Hash icon geometry.</summary>
+    public static Geometry Hash => Get(nameof(Hash));
+    /// <summary>Gets the Keyboard icon geometry.</summary>
+    public static Geometry Keyboard => Get(nameof(Keyboard));
+    /// <summary>Gets the CursorClick icon geometry.</summary>
+    public static Geometry CursorClick => Get(nameof(CursorClick));
+    /// <summary>Gets the Palette icon geometry.</summary>
+    public static Geometry Palette => Get(nameof(Palette));
+    /// <summary>Gets the Matrix icon geometry.</summary>
+    public static Geometry Matrix => Get(nameof(Matrix));
+    /// <summary>Gets the Table icon geometry.</summary>
+    public static Geometry Table => Get(nameof(Table));
+    /// <summary>Gets the Window icon geometry.</summary>
+    public static Geometry Window => Get(nameof(Window));
+    /// <summary>Gets the Sidebar icon geometry.</summary>
+    public static Geometry Sidebar => Get(nameof(Sidebar));
+    /// <summary>Gets the Toolbar icon geometry.</summary>
+    public static Geometry Toolbar => Get(nameof(Toolbar));
+    /// <summary>Gets the Ribbon icon geometry.</summary>
+    public static Geometry Ribbon => Get(nameof(Ribbon));
+    /// <summary>Gets the Bell icon geometry.</summary>
+    public static Geometry Bell => Get(nameof(Bell));
+    /// <summary>Gets the Sparkles icon geometry.</summary>
+    public static Geometry Sparkles => Get(nameof(Sparkles));
+    /// <summary>Gets the Checklist icon geometry.</summary>
+    public static Geometry Checklist => Get(nameof(Checklist));
+    /// <summary>Gets the Properties icon geometry.</summary>
+    public static Geometry Properties => Get(nameof(Properties));
+    /// <summary>Gets the Rename icon geometry.</summary>
+    public static Geometry Rename => Get(nameof(Rename));
+    /// <summary>Gets the CloudUpload icon geometry.</summary>
+    public static Geometry CloudUpload => Get(nameof(CloudUpload));
+    /// <summary>Gets the Terminal icon geometry.</summary>
+    public static Geometry Terminal => Get(nameof(Terminal));
+    /// <summary>Gets the Command icon geometry.</summary>
+    public static Geometry Command => Get(nameof(Command));
+    /// <summary>Gets the Chat icon geometry.</summary>
+    public static Geometry Chat => Get(nameof(Chat));
+    /// <summary>Gets the Bot icon geometry.</summary>
+    public static Geometry Bot => Get(nameof(Bot));
+    /// <summary>Gets the User icon geometry.</summary>
+    public static Geometry User => Get(nameof(User));
+    /// <summary>Gets the Send icon geometry.</summary>
+    public static Geometry Send => Get(nameof(Send));
+    /// <summary>Gets the Wrench icon geometry.</summary>
+    public static Geometry Wrench => Get(nameof(Wrench));
+    /// <summary>Gets the Image icon geometry.</summary>
+    public static Geometry Image => Get(nameof(Image));
+    /// <summary>Gets the Wireframe icon geometry.</summary>
+    public static Geometry Wireframe => Get(nameof(Wireframe));
+    /// <summary>Gets the RotateLeft icon geometry.</summary>
+    public static Geometry RotateLeft => Get(nameof(RotateLeft));
+    /// <summary>Gets the RotateRight icon geometry.</summary>
+    public static Geometry RotateRight => Get(nameof(RotateRight));
+    /// <summary>Gets the Maximize icon geometry.</summary>
+    public static Geometry Maximize => Get(nameof(Maximize));
+    /// <summary>Gets the Minimize icon geometry.</summary>
+    public static Geometry Minimize => Get(nameof(Minimize));
+    /// <summary>Gets the Paperclip icon geometry.</summary>
+    public static Geometry Paperclip => Get(nameof(Paperclip));
+    /// <summary>Gets the Pin icon geometry.</summary>
+    public static Geometry Pin => Get(nameof(Pin));
+    /// <summary>Gets the Unlock icon geometry.</summary>
+    public static Geometry Unlock => Get(nameof(Unlock));
+    /// <summary>Gets the Code icon geometry.</summary>
+    public static Geometry Code => Get(nameof(Code));
 }

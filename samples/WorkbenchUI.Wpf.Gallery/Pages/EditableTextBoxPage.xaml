@@ -1,0 +1,70 @@
+<UserControl x:Class="WorkbenchUI.Wpf.Gallery.Pages.EditableTextBoxPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:wb="https://schemas.workbenchui.dev/wpf"
+             xmlns:controls="clr-namespace:WorkbenchUI.Wpf.Gallery.Controls"
+             mc:Ignorable="d">
+    <ScrollViewer Style="{StaticResource Gallery.PageScrollViewer}">
+        <StackPanel MaxWidth="980" HorizontalAlignment="Left">
+
+            <controls:GalleryPageHeader
+                Category="Basic Inputs"
+                Title="EditableTextBox"
+                Description="Read-only text display with an explicit edit button or double-click trigger that transitions into an inline TextBox with Enter/Check commit and Esc/Close cancel."
+                PackageName="WorkbenchUI.Wpf"
+                NamespaceName="WorkbenchUI.Wpf.Controls" />
+
+            <!-- Card 1: Interactive Editable Title / Label -->
+            <controls:ControlExample x:Name="BasicExample"
+                                     HeaderText="Interactive EditableTextBox"
+                                     Description="Click the pencil button or double-click the text to edit. Press Enter (or check) to commit, or Esc (or X) to revert.">
+                <StackPanel MaxWidth="460" HorizontalAlignment="Left">
+                    <wb:EditableTextBox x:Name="CaseNameBox"
+                                        Width="360"
+                                        HorizontalAlignment="Left"
+                                        Text="Structural_WingRib_Rev04"
+                                        Placeholder="Enter load case name..."
+                                        TextCommitted="CaseNameBox_TextCommitted"
+                                        EditCancelled="CaseNameBox_EditCancelled" />
+
+                    <TextBlock x:Name="EventLogText"
+                               Style="{StaticResource Gallery.HintText}"
+                               Margin="0,10,0,0"
+                               Text="Click edit or double-click to modify." />
+                </StackPanel>
+
+                <controls:ControlExample.Options>
+                    <StackPanel>
+                        <wb:ToggleSwitch Content="AllowDoubleClickToEdit"
+                                         IsChecked="{Binding ElementName=CaseNameBox, Path=AllowDoubleClickToEdit, Mode=TwoWay}" />
+                        <wb:ToggleSwitch Content="CommitOnLostFocus"
+                                         Margin="0,10,0,0"
+                                         IsChecked="{Binding ElementName=CaseNameBox, Path=CommitOnLostFocus, Mode=TwoWay}" />
+                        <wb:ToggleSwitch Content="IsReadOnly"
+                                         Margin="0,10,0,0"
+                                         IsChecked="{Binding ElementName=CaseNameBox, Path=IsReadOnly, Mode=TwoWay}" />
+                    </StackPanel>
+                </controls:ControlExample.Options>
+            </controls:ControlExample>
+
+            <!-- Card 2: Empty Placeholder & Locked Read-Only -->
+            <controls:ControlExample x:Name="StatesExample"
+                                     HeaderText="Placeholder &amp; Locked Read-Only"
+                                     Description="Empty values display the muted Placeholder text; setting IsReadOnly=True hides the edit button.">
+                <StackPanel MaxWidth="420" HorizontalAlignment="Left">
+                    <wb:EditableTextBox Width="340"
+                                        HorizontalAlignment="Left"
+                                        Placeholder="Click pencil to assign solver tag..."
+                                        Margin="0,0,0,10" />
+                    <wb:EditableTextBox Width="340"
+                                        HorizontalAlignment="Left"
+                                        Text="Locked baseline configuration"
+                                        IsReadOnly="True" />
+                </StackPanel>
+            </controls:ControlExample>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
