@@ -61,7 +61,7 @@
             <!-- Card 3: Typography & Spacing Scale -->
             <controls:ControlExample x:Name="MetricsExample"
                                      HeaderText="Typography &amp; 4 px Spacing Scale"
-                                     Description="Compact engineering scale anchored around 24 px control height and 4 px grid spacing.">
+                                     Description="Compact engineering scale anchored around 26 px control height and 4 px grid spacing.">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -71,14 +71,14 @@
 
                     <StackPanel Grid.Column="0">
                         <TextBlock Text="Typography" FontWeight="SemiBold" Margin="0,0,0,8" />
-                        <TextBlock Text="Wb.FontSize.S (11 px) — Secondary captions &amp; unit labels"
+                        <TextBlock Text="Wb.FontSize.S (12 px) — Secondary captions &amp; unit labels"
                                    FontSize="{DynamicResource Wb.FontSize.S}"
                                    Foreground="{DynamicResource Wb.Brush.Text.Secondary}"
                                    Margin="0,3" />
-                        <TextBlock Text="Wb.FontSize.M (12 px) — Standard body &amp; control values"
+                        <TextBlock Text="Wb.FontSize.M (13 px) — Standard body &amp; control values"
                                    FontSize="{DynamicResource Wb.FontSize.M}"
                                    Margin="0,3" />
-                        <TextBlock Text="Wb.FontSize.L (14 px) — Section headings"
+                        <TextBlock Text="Wb.FontSize.L (15 px) — Section headings"
                                    FontSize="{DynamicResource Wb.FontSize.L}"
                                    FontWeight="SemiBold"
                                    Margin="0,3" />

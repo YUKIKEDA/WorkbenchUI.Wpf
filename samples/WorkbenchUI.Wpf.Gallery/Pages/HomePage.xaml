@@ -45,7 +45,7 @@
                         </StackPanel>
 
                         <TextBlock Text="High-density, low-saturation desktop UI library designed for CAD, CAE, and scientific engineering applications. Built with zero third-party dependencies, semantic Dark/Light tokens, and dynamic accent color palettes."
-                                   Foreground="{DynamicResource Wb.Brush.Text.Secondary}"
+                                   Foreground="{DynamicResource Wb.Brush.Text.Muted}"
                                    TextWrapping="Wrap"
                                    MaxWidth="780"
                                    HorizontalAlignment="Left"

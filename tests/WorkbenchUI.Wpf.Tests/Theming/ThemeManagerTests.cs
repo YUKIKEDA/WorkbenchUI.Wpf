@@ -125,6 +125,37 @@ public class ThemeManagerTests
     }
 
     [Fact]
+    public void WorkbenchTheme_ExposesExpectedTypographyControlHeightAndMutedTextBrush()
+    {
+        StaTestRunner.Run(() =>
+        {
+            var theme = new WorkbenchTheme();
+            try
+            {
+                Assert.Equal(12.0, Assert.IsType<double>(theme["Wb.FontSize.S"]));
+                Assert.Equal(13.0, Assert.IsType<double>(theme["Wb.FontSize.M"]));
+                Assert.Equal(15.0, Assert.IsType<double>(theme["Wb.FontSize.L"]));
+                Assert.Equal(26.0, Assert.IsType<double>(theme["Wb.ControlHeight"]));
+
+                var darkMutedColor = Assert.IsType<Color>(theme["Wb.Color.Text.Muted"]);
+                var darkMutedBrush = Assert.IsType<SolidColorBrush>(theme["Wb.Brush.Text.Muted"]);
+                Assert.Equal(darkMutedColor, darkMutedBrush.Color);
+
+                ThemeManager.SetTheme(WorkbenchThemeVariant.Light);
+                var lightMutedColor = Assert.IsType<Color>(theme["Wb.Color.Text.Muted"]);
+                var lightMutedBrush = Assert.IsType<SolidColorBrush>(theme["Wb.Brush.Text.Muted"]);
+                Assert.Equal(lightMutedColor, lightMutedBrush.Color);
+                Assert.NotEqual(darkMutedColor, lightMutedColor);
+            }
+            finally
+            {
+                ThemeManager.ResetAccent();
+                ThemeManager.SetTheme(WorkbenchThemeVariant.Dark);
+            }
+        });
+    }
+
+    [Fact]
     public void GetSystemTheme_ReturnsValidVariant()
     {
         var variant = ThemeManager.GetSystemTheme();

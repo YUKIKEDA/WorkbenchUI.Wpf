@@ -9,7 +9,7 @@
         <Setter Property="BorderBrush" Value="{DynamicResource Wb.Brush.Border.Default}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="HeaderBackground" Value="{DynamicResource Wb.Brush.Surface.Panel}" />
-        <Setter Property="HeaderForeground" Value="{DynamicResource Wb.Brush.Text.Secondary}" />
+        <Setter Property="HeaderForeground" Value="{DynamicResource Wb.Brush.Text.Muted}" />
         <Setter Property="HeaderBorderBrush" Value="{DynamicResource Wb.Brush.Border.Default}" />
         <Setter Property="AlternatingRowBackground" Value="{DynamicResource Wb.Brush.Surface.Alternate}" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />

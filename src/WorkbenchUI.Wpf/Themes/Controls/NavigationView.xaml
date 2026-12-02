@@ -51,7 +51,7 @@
     <!-- ================= NavigationViewItem ================= -->
 
     <Style TargetType="{x:Type wb:NavigationViewItem}">
-        <Setter Property="Foreground" Value="{DynamicResource Wb.Brush.Text.Secondary}" />
+        <Setter Property="Foreground" Value="{DynamicResource Wb.Brush.Text.Muted}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Focusable" Value="True" />
         <Setter Property="FocusVisualStyle" Value="{DynamicResource Wb.FocusVisual}" />

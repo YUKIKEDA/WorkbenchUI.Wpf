@@ -28,7 +28,7 @@
                   PreviewKeyDown="GlobalSearchBox_PreviewKeyDown">
                 <wb:SearchBox x:Name="GlobalSearchBox"
                               Width="320"
-                              Height="24"
+                              Height="26"
                               Placeholder="Search controls... (Ctrl+K)"
                               SearchDelay="0:0:0"
                               GotKeyboardFocus="GlobalSearchBox_GotKeyboardFocus" />
@@ -183,7 +183,7 @@
 
     <wb:NavigationView x:Name="RootNav"
                        PaneDisplayMode="Auto"
-                       OpenPaneLength="244"
+                       OpenPaneLength="268"
                        CompactPaneLength="48"
                        AutoCollapseWidth="920"
                        SelectionChanged="RootNav_SelectionChanged">

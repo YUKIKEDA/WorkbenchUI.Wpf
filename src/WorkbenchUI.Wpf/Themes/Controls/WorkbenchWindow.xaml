@@ -67,6 +67,7 @@
         <Setter Property="FontFamily" Value="{DynamicResource Wb.FontFamily.Default}" />
         <Setter Property="FontSize" Value="{DynamicResource Wb.FontSize.M}" />
         <Setter Property="UseLayoutRounding" Value="True" />
+        <Setter Property="TextOptions.TextFormattingMode" Value="Display" />
         <Setter Property="WindowChrome.WindowChrome">
             <Setter.Value>
                 <WindowChrome CaptionHeight="32"
