@@ -38,6 +38,7 @@
         <ResourceDictionary Source="pack://application:,,,/WorkbenchUI.Wpf;component/Themes/Controls/ToastHost.xaml" />
         <ResourceDictionary Source="pack://application:,,,/WorkbenchUI.Wpf;component/Themes/Controls/BusyOverlay.xaml" />
         <ResourceDictionary Source="pack://application:,,,/WorkbenchUI.Wpf;component/Themes/Controls/DataGrid.xaml" />
+        <ResourceDictionary Source="pack://application:,,,/WorkbenchUI.Wpf;component/Themes/Controls/MultiHeaderDataGrid.xaml" />
         <ResourceDictionary Source="pack://application:,,,/WorkbenchUI.Wpf;component/Themes/Controls/ProgressRing.xaml" />
         <ResourceDictionary Source="pack://application:,,,/WorkbenchUI.Wpf;component/Themes/Controls/ToggleSwitch.xaml" />
         <ResourceDictionary Source="pack://application:,,,/WorkbenchUI.Wpf;component/Themes/Controls/InfoBar.xaml" />

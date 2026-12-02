@@ -1,0 +1,114 @@
+<UserControl x:Class="WorkbenchUI.Wpf.Gallery.Pages.MultiHeaderDataGridPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:wb="https://schemas.workbenchui.dev/wpf"
+             xmlns:controls="clr-namespace:WorkbenchUI.Wpf.Gallery.Controls"
+             mc:Ignorable="d">
+    <UserControl.Resources>
+        <DataTemplate x:Key="SelectAllHeaderTemplate">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <CheckBox IsChecked="{Binding SelectAllState, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=TwoWay}"
+                          ToolTip="Select / Deselect All Load Cases"
+                          VerticalAlignment="Center" />
+            </StackPanel>
+        </DataTemplate>
+
+        <DataTemplate x:Key="SafetyFactorCellTemplate">
+            <Border CornerRadius="2" Padding="6,2" Margin="4,2" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Background" Value="{DynamicResource Wb.Brush.Surface.Panel}" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsCritical}" Value="True">
+                                <Setter Property="Background" Value="{DynamicResource Wb.Brush.Accent.Muted}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <TextBlock Text="{Binding SafetyFactor, StringFormat={}{0:F2}x}"
+                           FontFamily="{DynamicResource Wb.FontFamily.Monospace}"
+                           FontWeight="SemiBold" />
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <ScrollViewer Style="{StaticResource Gallery.PageScrollViewer}">
+        <StackPanel MaxWidth="980" HorizontalAlignment="Left">
+
+            <controls:GalleryPageHeader
+                Category="Data &amp; Visualization"
+                Title="MultiHeaderDataGrid"
+                Description="Virtualized engineering table supporting multi-tier nested group headers, collapsible column groups, synchronized horizontal scroll, header sorting/resizing, and auto-generated CheckBox/ComboBox cell templates."
+                PackageName="WorkbenchUI.Wpf"
+                NamespaceName="WorkbenchUI.Wpf.Controls" />
+
+            <!-- Card 1: Nested Multi-Level Engineering Matrix -->
+            <controls:ControlExample x:Name="EngineeringExample"
+                                     HeaderText="Nested Multi-Level Header Matrix (3 Tiers)"
+                                     Description="Click any group chevron (&gt; / v) to collapse or expand groups while preserving header depth. Click leaf headers to sort or drag right edges to resize."
+                                     OptionsWidth="230">
+                <wb:MultiHeaderDataGrid x:Name="LoadCaseGrid"
+                                        Height="320"
+                                        RowHeight="30"
+                                        SelectionChanged="LoadCaseGrid_SelectionChanged" />
+
+                <controls:ControlExample.Options>
+                    <StackPanel>
+                        <TextBlock Text="Group Actions" Style="{StaticResource Gallery.OptionLabel}" Margin="0,0,0,6" />
+                        <WrapPanel Margin="0,0,0,10">
+                            <Button Content="Expand All" Margin="0,0,6,6" Click="ExpandAll_Click" />
+                            <Button Content="Collapse All" Margin="0,0,6,6" Click="CollapseAll_Click" />
+                            <Button Content="Clear Sort" Margin="0,0,0,6" Click="ClearSort_Click" />
+                        </WrapPanel>
+
+                        <wb:ToggleSwitch x:Name="ReadOnlyToggle"
+                                         Content="IsReadOnly"
+                                         IsChecked="{Binding IsReadOnly, ElementName=LoadCaseGrid, Mode=TwoWay}" />
+                        <wb:ToggleSwitch x:Name="SortToggle"
+                                         Content="CanUserSortColumns"
+                                         Margin="0,10,0,0"
+                                         IsChecked="{Binding CanUserSortColumns, ElementName=LoadCaseGrid, Mode=TwoWay}" />
+                        <wb:ToggleSwitch x:Name="ResizeToggle"
+                                         Content="CanUserResizeColumns"
+                                         Margin="0,10,0,0"
+                                         IsChecked="{Binding CanUserResizeColumns, ElementName=LoadCaseGrid, Mode=TwoWay}" />
+
+                        <TextBlock Text="Selection" Style="{StaticResource Gallery.OptionLabel}" Margin="0,14,0,4" />
+                        <TextBlock x:Name="SelectionSummary"
+                                   Text="Selected: (none)"
+                                   Style="{StaticResource Gallery.HintText}"
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+                </controls:ControlExample.Options>
+            </controls:ControlExample>
+
+            <!-- Card 2: XAML Columns Declaration + 1,000-Row Virtualization -->
+            <controls:ControlExample x:Name="XamlColumnsExample"
+                                     HeaderText="XAML Column Tree &amp; Row/Column Virtualization (1,000 Rows)"
+                                     Description="Define MultiHeaderColumn groups directly in XAML using ContentProperty nesting. Hold Shift + MouseWheel to scroll horizontally across wide multi-tier headers.">
+                <wb:MultiHeaderDataGrid x:Name="SensorGrid"
+                                        Height="260"
+                                        IsReadOnly="True"
+                                        RowHeight="26">
+                    <wb:MultiHeaderDataGrid.Columns>
+                        <wb:MultiHeaderColumn Header="Probe ID" BindingPath="ProbeId" Width="88" IsCollapsible="False" />
+                        <wb:MultiHeaderColumn Header="Coordinates [mm]">
+                            <wb:MultiHeaderColumn Header="X" BindingPath="X" StringFormat="F1" TextAlignment="Right" Width="76" />
+                            <wb:MultiHeaderColumn Header="Y" BindingPath="Y" StringFormat="F1" TextAlignment="Right" Width="76" />
+                            <wb:MultiHeaderColumn Header="Z" BindingPath="Z" StringFormat="F1" TextAlignment="Right" Width="76" />
+                        </wb:MultiHeaderColumn>
+                        <wb:MultiHeaderColumn Header="Modal Response">
+                            <wb:MultiHeaderColumn Header="Freq [Hz]" BindingPath="FrequencyHz" StringFormat="F2" TextAlignment="Right" Width="96" />
+                            <wb:MultiHeaderColumn Header="Damping [%]" BindingPath="DampingPct" StringFormat="F2" TextAlignment="Right" Width="96" />
+                            <wb:MultiHeaderColumn Header="Phase [deg]" BindingPath="PhaseDeg" StringFormat="F1" TextAlignment="Right" Width="96" />
+                        </wb:MultiHeaderColumn>
+                        <wb:MultiHeaderColumn Header="Peak [MPa]" BindingPath="PeakStress" StringFormat="F1" TextAlignment="Right" Width="100" />
+                    </wb:MultiHeaderDataGrid.Columns>
+                </wb:MultiHeaderDataGrid>
+            </controls:ControlExample>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
