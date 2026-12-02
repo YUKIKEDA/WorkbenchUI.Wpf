@@ -1,0 +1,87 @@
+<UserControl x:Class="WorkbenchUI.Wpf.Demo.Views.SolverMonitorView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:wb="https://schemas.workbenchui.dev/wpf"
+             xmlns:charts="clr-namespace:WorkbenchUI.Wpf.Charts">
+    <Grid Background="{DynamicResource Wb.Brush.Surface.Window}" Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Compact Solver Telemetry Header -->
+        <DockPanel Grid.Row="0" Grid.ColumnSpan="2" Margin="0,0,0,10">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock x:Name="StatusBadgeText"
+                           Text="Converged (100 MPa)"
+                           FontFamily="{DynamicResource Wb.FontFamily.Monospace}"
+                           Foreground="{DynamicResource Wb.Brush.Text.Secondary}"
+                           VerticalAlignment="Center"
+                           Margin="0,0,12,0" />
+                <Button x:Name="SolveButton"
+                        Content="Solve"
+                        Style="{DynamicResource Wb.Button.Accent}"
+                        wb:ButtonAssist.Icon="{x:Static wb:WorkbenchIcons.Play}"
+                        Margin="0,0,6,0"
+                        Click="OnSolveClick" />
+                <Button x:Name="StopButton"
+                        Content="Stop"
+                        wb:ButtonAssist.Icon="{x:Static wb:WorkbenchIcons.Stop}"
+                        IsEnabled="False"
+                        Click="OnStopClick" />
+            </StackPanel>
+            <StackPanel>
+                <TextBlock Text="Solver Convergence &amp; Field Telemetry" FontSize="15" FontWeight="SemiBold" />
+                <TextBlock Style="{StaticResource Demo.HintText}"
+                           Text="Residuals stream during solve; histogram and transient curves track the active study." />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Top-Left: Solver Residuals -->
+        <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource Demo.CardSurface}" Padding="12" Margin="0,0,8,8">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="Residual Convergence (Threshold 1e-6)" FontWeight="SemiBold" Margin="0,0,0,6" />
+                <charts:ConvergenceMonitor x:Name="Convergence"
+                                           Threshold="1e-6"
+                                           XLabel="Iteration"
+                                           YLabel="Residual" />
+            </DockPanel>
+        </Border>
+
+        <!-- Top-Right: von Mises Stress Histogram -->
+        <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource Demo.CardSurface}" Padding="12" Margin="8,0,0,8">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="Nodal von Mises Stress Distribution" FontWeight="SemiBold" Margin="0,0,0,6" />
+                <charts:HistogramChart x:Name="StressHistogram"
+                                       BinCount="24"
+                                       XLabel="von Mises stress [MPa]" />
+            </DockPanel>
+        </Border>
+
+        <!-- Bottom-Left: Cantilever Transient Tip History -->
+        <Border Grid.Row="2" Grid.Column="0" Style="{StaticResource Demo.CardSurface}" Padding="12" Margin="0,8,8,0">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="Transient Tip Deflection History" FontWeight="SemiBold" Margin="0,0,0,6" />
+                <charts:HistoryChart x:Name="TipHistory"
+                                     XLabel="Time [s]"
+                                     YLabel="Tip Displacement [mm]" />
+            </DockPanel>
+        </Border>
+
+        <!-- Bottom-Right: Cantilever Structural FRF -->
+        <Border Grid.Row="2" Grid.Column="1" Style="{StaticResource Demo.CardSurface}" Padding="12" Margin="8,8,0,0">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="Cantilever Frequency Response (Modes 1–3)" FontWeight="SemiBold" Margin="0,0,0,6" />
+                <charts:FrequencyResponsePlot x:Name="ModalFrf"
+                                              ShowPhase="True"
+                                              MagnitudeInDecibels="True"
+                                              XLabel="Frequency [Hz]" />
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

@@ -1,0 +1,87 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:wb="clr-namespace:WorkbenchUI.Wpf.Controls">
+
+    <Style TargetType="{x:Type wb:MultiHeaderDataGrid}">
+        <Setter Property="Background" Value="{DynamicResource Wb.Brush.Surface.Window}" />
+        <Setter Property="Foreground" Value="{DynamicResource Wb.Brush.Text.Primary}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Wb.Brush.Border.Default}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="HeaderBackground" Value="{DynamicResource Wb.Brush.Surface.Panel}" />
+        <Setter Property="HeaderForeground" Value="{DynamicResource Wb.Brush.Text.Secondary}" />
+        <Setter Property="HeaderBorderBrush" Value="{DynamicResource Wb.Brush.Border.Default}" />
+        <Setter Property="AlternatingRowBackground" Value="{DynamicResource Wb.Brush.Surface.Alternate}" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Setter Property="UseLayoutRounding" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type wb:MultiHeaderDataGrid}">
+                    <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            SnapsToDevicePixels="True">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+
+                            <Grid Grid.Row="0" Background="{TemplateBinding HeaderBackground}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition x:Name="PART_HeaderRightSpacer" Width="0" />
+                                </Grid.ColumnDefinitions>
+
+                                <ScrollViewer x:Name="PART_HeaderScrollViewer"
+                                              Grid.Column="0"
+                                              Background="{TemplateBinding HeaderBackground}"
+                                              Focusable="False"
+                                              HorizontalScrollBarVisibility="Hidden"
+                                              VerticalScrollBarVisibility="Hidden">
+                                    <Grid x:Name="PART_HeaderGrid"
+                                          UseLayoutRounding="True"
+                                          SnapsToDevicePixels="True" />
+                                </ScrollViewer>
+
+                                <Border Grid.Column="1"
+                                        Background="{TemplateBinding HeaderBackground}"
+                                        BorderBrush="{TemplateBinding HeaderBorderBrush}"
+                                        BorderThickness="0,0,0,1" />
+                            </Grid>
+
+                            <DataGrid x:Name="PART_DataGrid"
+                                      Grid.Row="1"
+                                      Background="{TemplateBinding Background}"
+                                      Foreground="{TemplateBinding Foreground}"
+                                      BorderThickness="0"
+                                      AutoGenerateColumns="False"
+                                      HeadersVisibility="None"
+                                      RowHeaderWidth="0"
+                                      ItemsSource="{TemplateBinding ItemsSource}"
+                                      SelectedItem="{Binding SelectedItem, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                                      SelectedIndex="{Binding SelectedIndex, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                                      SelectionMode="{TemplateBinding SelectionMode}"
+                                      SelectionUnit="{TemplateBinding SelectionUnit}"
+                                      IsReadOnly="{TemplateBinding IsReadOnly}"
+                                      CanUserAddRows="{TemplateBinding CanUserAddRows}"
+                                      CanUserDeleteRows="{TemplateBinding CanUserDeleteRows}"
+                                      MinRowHeight="{TemplateBinding MinRowHeight}"
+                                      GridLinesVisibility="{TemplateBinding GridLinesVisibility}"
+                                      AlternatingRowBackground="{TemplateBinding AlternatingRowBackground}"
+                                      HorizontalGridLinesBrush="{TemplateBinding HeaderBorderBrush}"
+                                      VerticalGridLinesBrush="{TemplateBinding HeaderBorderBrush}"
+                                      EnableRowVirtualization="True"
+                                      EnableColumnVirtualization="True"
+                                      VirtualizingPanel.IsVirtualizing="True"
+                                      VirtualizingPanel.VirtualizationMode="Recycling"
+                                      ScrollViewer.CanContentScroll="True" />
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+</ResourceDictionary>

@@ -144,7 +144,7 @@ public static class GalleryCatalog
             ["KeyGestureBox", "shortcut", "hotkey", "KeyGesture"],
             _ => new KeyGestureBoxPage(), IsFullBleed: true),
 
-        // Data & Visualization (5)
+        // Data & Visualization (6)
         new("property-grid", "PropertyGrid", "Typed property inspector with search filtering, categories, and dynamic items.", "data-viz",
             "WorkbenchUI.Wpf", "WorkbenchUI.Wpf.Controls", WorkbenchIcons.Properties,
             ["PropertyGrid", "inspector", "properties", "PropertyItem"],
@@ -157,6 +157,10 @@ public static class GalleryCatalog
             "WorkbenchUI.Wpf", "System.Windows.Controls", WorkbenchIcons.Table,
             ["DataGrid", "ListView", "GridView", "table", "DataGridAssist", "validation"],
             _ => new DataGridPage(), IsFullBleed: true),
+        new("multi-header-datagrid", "MultiHeaderDataGrid", "Virtualized table with multi-level grouped headers, collapsible column groups, header sorting/resizing, and auto cell templates.", "data-viz",
+            "WorkbenchUI.Wpf", "WorkbenchUI.Wpf.Controls", WorkbenchIcons.Layout,
+            ["MultiHeaderDataGrid", "MultiHeaderColumn", "grouped", "multiheader", "DataGrid", "virtualized"],
+            _ => new MultiHeaderDataGridPage(), IsFeatured: true, Badge: "New", IsFullBleed: true),
         new("color-map", "ColorMap & Scale", "Continuous/discrete LUT legends, live contour pixel preview, and paired ColorScaleEditor.", "data-viz",
             "WorkbenchUI.Wpf", "WorkbenchUI.Wpf.Controls", WorkbenchIcons.Contour,
             ["ColorMap", "ColorMapLegend", "ColorScale", "ColorScaleEditor", "lut"],

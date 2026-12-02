@@ -14,7 +14,7 @@
 - **統一 XAML 名前空間**: `xmlns:wb="https://schemas.workbenchui.dev/wpf"` の 1 行ですべてのコアコントロールとテーマ機能を利用できます。
 - **ライブ確認用 Gallery & 統合 CAE デモアプリ**:
   - `samples/WorkbenchUI.Wpf.Gallery` — 全コアコントロール・デザイントークン・XAML/C# スニペット・テーマ/アクセント変更を対話的に試せるコンポーネントギャラリー（外部依存ゼロ）。
-  - `samples/WorkbenchUI.Wpf.Demo` — `WorkbenchUI.Wpf` にチャート（`ScottPlot.WPF`）・ドッキング（`Dirkster.AvalonDock`）・Direct3D 11 3D ビュー（`Silk.NET`）を組み合わせた統合 CAE アプリケーション例。
+  - `samples/WorkbenchUI.Wpf.Demo` — `Study Setup` → `Solver & Charts`（`ScottPlot.WPF`）→ `3D Static/Transient 結果表示`（`Silk.NET` Direct3D 11）→ `Results Matrix`（`MultiHeaderDataGrid`）と `CommandConsole` REPL・`AgentChatView` を一貫連携させた `Dirkster.AvalonDock` 統合 CAE ワークフローアプリ。
 
 ---
 
@@ -83,7 +83,7 @@ ThemeManager.ResetAccent();
 | **テーマ・アイコン** | `WorkbenchTheme`, `ThemeManager`, `WorkbenchThemeVariant`, `WorkbenchIcon`, `WorkbenchIcons` (100 種以上のベクタアイコン), `ButtonAssist` |
 | **ウィンドウ・シェル** | `WorkbenchWindow`, `WorkbenchDialogWindow`, `WorkbenchMessageBox`, `NavigationView` (`NavigationViewItem`, `NavigationViewItemHeader`, `NavigationViewItemSeparator`), `WorkbenchRibbon`, `InfoBar`, `ToastHost`, `BusyOverlay` |
 | **技術・数値入力** | `NumericBox` (`double?`・指数表記・`IUnitProvider`), `NumericRangeBox`, `Vector3Box`, `MatrixBox`, `RangeSlider`, `PathBox`, `FileDropZone`, `EditableTextBox`, `SearchBox`, `CheckComboBox`, `KeyGestureBox`, `ToggleSwitch`, `ColorPicker`, `ColorEditor`, `DropDownButton`, `SplitButton` |
-| **データ・可視化・ログ** | `PropertyGrid` (`PropertyItem`, `TextPropertyItem`, `BoolPropertyItem`, `NumericPropertyItem`, `ChoicePropertyItem`, `PathPropertyItem`, `ColorPropertyItem`, `Vector3PropertyItem`), `ModelTree` (`TreeNode`, `ITreeNode`, `IRenamableNode`), `ColorMapLegend`, `ColorScale`, `ColorScaleEditor`, `LogConsole`, `LogBuffer`, `DataGridAssist` |
+| **データ・可視化・ログ** | `PropertyGrid` (`PropertyItem`, `TextPropertyItem`, `BoolPropertyItem`, `NumericPropertyItem`, `ChoicePropertyItem`, `PathPropertyItem`, `ColorPropertyItem`, `Vector3PropertyItem`), `ModelTree` (`TreeNode`, `ITreeNode`, `IRenamableNode`), `MultiHeaderDataGrid` (`MultiHeaderColumn`), `ColorMapLegend`, `ColorScale`, `ColorScaleEditor`, `LogConsole`, `LogBuffer`, `DataGridAssist` |
 | **ワークフロー・進捗** | `PlaybackBar`, `ProcessRail`, `ChapterHost`, `Wizard`, `WizardStep`, `StepIndicator`, `ProgressDisplay`, `ProgressRing` |
 | **インタラクティブ・プレビュー** | `CommandConsole`, `AgentChatView` (`AgentChatMessage`, `AgentToolCall`), `ImageViewer`, `Model3DPreview`, `Model3DLoader` |
 | **標準コントロールスタイル** | `Button`, `TextBox`, `PasswordBox`, `RichTextBox`, `ComboBox`, `CheckBox`, `RadioButton`, `ListBox`, `ListView` (`GridView`), `TreeView`, `DataGrid`, `TabControl`, `Menu`, `ToolBar`, `StatusBar`, `Expander`, `GroupBox`, `Slider`, `ProgressBar`, `ScrollBar`, `ToolTip`, `GridSplitter` |

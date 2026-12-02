@@ -26,14 +26,9 @@ public partial class App : Application
                 shell.Arrange(new Rect(0, 0, 1280, 800));
 
                 UserControlSmokeHelper.VerifyViews(
-                    new ChartsView(),
-                    new Viewport3DView(),
-                    new ViewportBenchmarkView(),
-                    new ViewportDeformationView(),
-                    new ViewportGlyphsView(),
-                    new ViewportProbeView(),
-                    new ViewportSectionView(),
-                    new ViewportVoxelsView());
+                    new StudySetupView(),
+                    new SolverMonitorView(),
+                    new ResultsMatrixView());
 
                 Shutdown(0);
             }

@@ -7,159 +7,317 @@
               xmlns:views="clr-namespace:WorkbenchUI.Wpf.Demo.Views"
               xmlns:ad="clr-namespace:AvalonDock;assembly=AvalonDock"
               xmlns:adl="clr-namespace:AvalonDock.Layout;assembly=AvalonDock"
-              Title="WorkbenchUI.Wpf Demo — Integrated Engineering Shell"
-              Height="820" Width="1320">
+              Title="WorkbenchUI.Wpf Demo — CAE Engineering Study Workbench"
+              Height="860" Width="1360">
     <wb:WorkbenchWindow.TitleBarContent>
-        <Button x:Name="ThemeToggleButton"
-                Content="Toggle Dark / Light"
-                Style="{DynamicResource Wb.Button.Subtle}"
-                HorizontalAlignment="Right"
-                Margin="0,0,8,0"
-                Padding="10,4"
-                Click="OnToggleThemeClick" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0">
+            <wb:EditableTextBox x:Name="StudyNameBox"
+                                Text="PlateWithHole_Static_01"
+                                Width="210"
+                                CommitOnLostFocus="True"
+                                VerticalAlignment="Center"
+                                Margin="0,0,10,0"
+                                TextCommitted="OnStudyNameCommitted" />
+            <Button x:Name="ThemeToggleButton"
+                    Content="Dark / Light"
+                    Style="{DynamicResource Wb.Button.Subtle}"
+                    wb:ButtonAssist.Icon="{x:Static wb:WorkbenchIcons.Sun}"
+                    Padding="10,4"
+                    Click="OnToggleThemeClick" />
+        </StackPanel>
     </wb:WorkbenchWindow.TitleBarContent>
 
-    <DockPanel>
-        <!-- Menu -->
-        <Menu DockPanel.Dock="Top">
-            <MenuItem Header="_View">
-                <MenuItem Header="Model" Tag="Shell.ModelTree" Click="OnShowToolWindow" />
-                <MenuItem Header="Properties" Tag="Shell.Properties" Click="OnShowToolWindow" />
-                <MenuItem Header="Legend" Tag="Shell.Legend" Click="OnShowToolWindow" />
-                <MenuItem Header="Log" Tag="Shell.Log" Click="OnShowToolWindow" />
-            </MenuItem>
-            <MenuItem Header="_3D Demos">
-                <MenuItem Header="Overview &amp; Contours" Tag="Viewport3D" Click="OnOpenDemoWindow" />
-                <MenuItem Header="Large-Mesh Benchmark" Tag="ViewportBenchmark" Click="OnOpenDemoWindow" />
-                <MenuItem Header="Deformation &amp; Eigenmodes" Tag="ViewportDeformation" Click="OnOpenDemoWindow" />
-                <MenuItem Header="Vector Glyphs" Tag="ViewportGlyphs" Click="OnOpenDemoWindow" />
-                <MenuItem Header="Probing &amp; Annotations" Tag="ViewportProbe" Click="OnOpenDemoWindow" />
-                <MenuItem Header="Section Cut" Tag="ViewportSection" Click="OnOpenDemoWindow" />
-                <MenuItem Header="Sparse Voxels" Tag="ViewportVoxels" Click="OnOpenDemoWindow" />
-            </MenuItem>
-            <MenuItem Header="_Layout">
-                <MenuItem Header="Save Layout" Click="OnSaveLayout" />
-                <MenuItem Header="Restore Layout" Click="OnLoadLayout" />
+    <Grid>
+        <DockPanel>
+            <!-- Top Command Ribbon -->
+            <wb:WorkbenchRibbon x:Name="MainRibbon" DockPanel.Dock="Top" ApplicationLabel="File">
+                <wb:WorkbenchRibbon.ApplicationMenu>
+                    <ContextMenu>
+                        <MenuItem Header="Save Layout" Click="OnSaveLayout" />
+                        <MenuItem Header="Restore Layout" Click="OnLoadLayout" />
+                        <MenuItem Header="Reset Default Layout" Click="OnResetLayout" />
+                        <Separator />
+                        <MenuItem Header="Exit" Click="OnExitClick" />
+                    </ContextMenu>
+                </wb:WorkbenchRibbon.ApplicationMenu>
+                <wb:WorkbenchRibbon.AuxiliaryContent>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="Accent:"
+                                   FontSize="{DynamicResource Wb.FontSize.S}"
+                                   Foreground="{DynamicResource Wb.Brush.Text.Secondary}"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,6,0" />
+                        <Button Width="14" Height="14" Padding="0" Margin="0,0,4,0"
+                                Background="#007ACC" ToolTip="Default Blue"
+                                Tag="default" Click="OnAccentPresetClick" />
+                        <Button Width="14" Height="14" Padding="0" Margin="0,0,4,0"
+                                Background="#2EA043" ToolTip="Emerald"
+                                Tag="#2EA043" Click="OnAccentPresetClick" />
+                        <Button Width="14" Height="14" Padding="0" Margin="0,0,8,0"
+                                Background="#D97706" ToolTip="Amber"
+                                Tag="#D97706" Click="OnAccentPresetClick" />
+                    </StackPanel>
+                </wb:WorkbenchRibbon.AuxiliaryContent>
+
+                <wb:WorkbenchRibbonTab Header="Study">
+                    <wb:WorkbenchRibbonGroup Header="Solver">
+                        <Button x:Name="RibbonSolveButton"
+                                Style="{DynamicResource Wb.Ribbon.Button.Large.Accent}"
+                                wb:ButtonAssist.Icon="{x:Static wb:WorkbenchIcons.Play}"
+                                Content="Run Solve"
+                                Click="OnSolveRequested" />
+                        <Button x:Name="RibbonStopButton"
+                                Style="{DynamicResource Wb.Ribbon.Button.Large}"
+                                wb:ButtonAssist.Icon="{x:Static wb:WorkbenchIcons.Stop}"
+                                Content="Stop"
+                                IsEnabled="False"
+                                Click="OnStopSolveClick" />
+                    </wb:WorkbenchRibbonGroup>
+
+                    <wb:WorkbenchRibbonGroup Header="Tool Panes">
+                        <StackPanel VerticalAlignment="Center">
+                            <Button Style="{DynamicResource Wb.Ribbon.Button.Small}"
+                                    wb:ButtonAssist.Icon="{x:Static wb:WorkbenchIcons.Layers}"
+                                    Content="Model Tree" Tag="Shell.ModelTree" Click="OnShowToolWindow" />
+                            <Button Style="{DynamicResource Wb.Ribbon.Button.Small}"
+                                    wb:ButtonAssist.Icon="{x:Static wb:WorkbenchIcons.Properties}"
+                                    Content="Properties" Tag="Shell.Properties" Click="OnShowToolWindow" />
+                            <Button Style="{DynamicResource Wb.Ribbon.Button.Small}"
+                                    wb:ButtonAssist.Icon="{x:Static wb:WorkbenchIcons.Contour}"
+                                    Content="Legend" Tag="Shell.Legend" Click="OnShowToolWindow" />
+                        </StackPanel>
+                        <StackPanel VerticalAlignment="Center" Margin="4,0,0,0">
+                            <Button Style="{DynamicResource Wb.Ribbon.Button.Small}"
+                                    wb:ButtonAssist.Icon="{x:Static wb:WorkbenchIcons.Info}"
+                                    Content="Output Log" Tag="Shell.Log" Click="OnShowToolWindow" />
+                            <Button Style="{DynamicResource Wb.Ribbon.Button.Small}"
+                                    wb:ButtonAssist.Icon="{x:Static wb:WorkbenchIcons.Terminal}"
+                                    Content="Console" Tag="Shell.CommandConsole" Click="OnShowToolWindow" />
+                            <Button Style="{DynamicResource Wb.Ribbon.Button.Small}"
+                                    wb:ButtonAssist.Icon="{x:Static wb:WorkbenchIcons.Chat}"
+                                    Content="AI Assistant" Tag="Shell.Assistant" Click="OnShowToolWindow" />
+                        </StackPanel>
+                    </wb:WorkbenchRibbonGroup>
+                </wb:WorkbenchRibbonTab>
+
+                <wb:WorkbenchRibbonTab Header="Post-Process">
+                    <wb:WorkbenchRibbonGroup Header="Pick Mode">
+                        <StackPanel VerticalAlignment="Center">
+                            <Button Style="{DynamicResource Wb.Ribbon.Button.Small}"
+                                    wb:ButtonAssist.Icon="{x:Static wb:WorkbenchIcons.Cube}"
+                                    Content="Part Pick" Tag="Part" Click="OnPickPresetClick" />
+                            <Button Style="{DynamicResource Wb.Ribbon.Button.Small}"
+                                    wb:ButtonAssist.Icon="{x:Static wb:WorkbenchIcons.Probe}"
+                                    Content="Stress Probe" Tag="Probe" Click="OnPickPresetClick" />
+                            <Button Style="{DynamicResource Wb.Ribbon.Button.Small}"
+                                    wb:ButtonAssist.Icon="{x:Static wb:WorkbenchIcons.Close}"
+                                    Content="Clear Pick" Click="OnClearSelection" />
+                        </StackPanel>
+                    </wb:WorkbenchRibbonGroup>
+
+                    <wb:WorkbenchRibbonGroup Header="3D Viewport">
+                        <Button Style="{DynamicResource Wb.Ribbon.Button.Large}"
+                                wb:ButtonAssist.Icon="{x:Static wb:WorkbenchIcons.ZoomToFit}"
+                                Content="Fit View"
+                                Click="OnFitActiveClick" />
+                        <ToggleButton x:Name="RibbonSectionToggle"
+                                      Style="{DynamicResource Wb.Ribbon.Toggle.Large}"
+                                      wb:ButtonAssist.Icon="{x:Static wb:WorkbenchIcons.Section}"
+                                      Content="Section Cut"
+                                      Checked="OnSectionToggleChanged"
+                                      Unchecked="OnSectionToggleChanged" />
+                        <ToggleButton x:Name="RibbonContoursToggle"
+                                      Style="{DynamicResource Wb.Ribbon.Toggle.Large}"
+                                      wb:ButtonAssist.Icon="{x:Static wb:WorkbenchIcons.Contour}"
+                                      Content="Contours"
+                                      IsChecked="True"
+                                      Checked="OnContoursToggleChanged"
+                                      Unchecked="OnContoursToggleChanged" />
+                    </wb:WorkbenchRibbonGroup>
+                </wb:WorkbenchRibbonTab>
+            </wb:WorkbenchRibbon>
+
+            <!-- Guided Engineering Workflow Rail -->
+            <Border DockPanel.Dock="Top"
+                    Background="{DynamicResource Wb.Brush.Surface.Panel}"
+                    BorderBrush="{DynamicResource Wb.Brush.Border.Default}"
+                    BorderThickness="0,0,0,1"
+                    Padding="12,6">
+                <wb:ProcessRail x:Name="WorkflowRail"
+                                SelectedIndex="2"
+                                SelectionChanged="OnWorkflowRailSelectionChanged">
+                    <wb:ProcessRailItem x:Name="RailSetupItem" Content="1. Study Setup" State="Completed" Tag="Shell.Doc.Setup" />
+                    <wb:ProcessRailItem x:Name="RailSolveItem" Content="2. Solver Monitor" State="Completed" Tag="Shell.Doc.Monitor" />
+                    <wb:ProcessRailItem x:Name="RailResults3DItem" Content="3. 3D Results" State="Completed" Tag="Shell.Doc.Static" />
+                    <wb:ProcessRailItem x:Name="RailMatrixItem" Content="4. Load Matrix" State="Completed" Tag="Shell.Doc.Results" />
+                </wb:ProcessRail>
+            </Border>
+
+            <!-- Telemetry Status Bar -->
+            <StatusBar DockPanel.Dock="Bottom">
+                <StatusBarItem>
+                    <TextBlock x:Name="StatusMessage" Text="Ready — Converged study loaded" />
+                </StatusBarItem>
+                <StatusBarItem x:Name="SolveProgressHost" Visibility="Collapsed">
+                    <ProgressBar IsIndeterminate="True" Width="96" Height="8" VerticalAlignment="Center" />
+                </StatusBarItem>
                 <Separator />
-                <MenuItem Header="Reset to Default Layout" Click="OnResetLayout" />
-            </MenuItem>
-        </Menu>
+                <StatusBarItem>
+                    <TextBlock x:Name="SelectionStatus"
+                               AutomationProperties.AutomationId="ShellSelectionStatus"
+                               Text="Selection: None" />
+                </StatusBarItem>
+                <Separator />
+                <StatusBarItem>
+                    <TextBlock x:Name="HoverStatus"
+                               AutomationProperties.AutomationId="ShellHoverStatus"
+                               Text="Hover: -" />
+                </StatusBarItem>
+                <Separator />
+                <StatusBarItem>
+                    <TextBlock x:Name="StatsStatus"
+                               AutomationProperties.AutomationId="ShellStatsStatus"
+                               Text="" />
+                </StatusBarItem>
+            </StatusBar>
 
-        <!-- Status bar (selection/hover/stats synchronize with the active viewport) -->
-        <StatusBar DockPanel.Dock="Bottom">
-            <StatusBarItem x:Name="StatusMessage" Content="Ready" />
-            <Separator />
-            <StatusBarItem>
-                <TextBlock x:Name="SelectionStatus"
-                           AutomationProperties.AutomationId="ShellSelectionStatus"
-                           Text="Selection: None" />
-            </StatusBarItem>
-            <Separator />
-            <StatusBarItem>
-                <TextBlock x:Name="HoverStatus"
-                           AutomationProperties.AutomationId="ShellHoverStatus"
-                           Text="Hover: -" />
-            </StatusBarItem>
-            <Separator />
-            <StatusBarItem>
-                <TextBlock x:Name="StatsStatus"
-                           AutomationProperties.AutomationId="ShellStatsStatus"
-                           Text="" />
-            </StatusBarItem>
-        </StatusBar>
+            <!-- Docking Workspace -->
+            <ad:DockingManager x:Name="Dock">
+                <ad:DockingManager.Theme>
+                    <dock:WorkbenchDockTheme />
+                </ad:DockingManager.Theme>
 
-        <!-- Docking area -->
-        <ad:DockingManager x:Name="Dock">
-            <ad:DockingManager.Theme>
-                <dock:WorkbenchDockTheme />
-            </ad:DockingManager.Theme>
+                <adl:LayoutRoot>
+                    <adl:LayoutPanel Orientation="Horizontal">
 
-            <adl:LayoutRoot>
-                <adl:LayoutPanel Orientation="Horizontal">
-
-                    <!-- Left: Model Tree -->
-                    <adl:LayoutAnchorablePane DockWidth="260">
-                        <adl:LayoutAnchorable Title="Model" ContentId="Shell.ModelTree">
-                            <wb:ModelTree x:Name="Tree" />
-                        </adl:LayoutAnchorable>
-                    </adl:LayoutAnchorablePane>
-
-                    <!-- Center: Documents (WorkbenchViewport + Charts) + bottom Log -->
-                    <adl:LayoutPanel Orientation="Vertical">
-                        <adl:LayoutDocumentPane>
-                            <adl:LayoutDocument Title="Static: Plate with Hole" ContentId="Shell.Doc.Case1">
-                                <DockPanel x:Name="StaticDoc" Background="{DynamicResource Wb.Brush.Surface.Window}">
-                                    <WrapPanel DockPanel.Dock="Top" Margin="8,6" ItemHeight="26">
-                                        <TextBlock Text="Pick:" VerticalAlignment="Center" Margin="0,0,8,0" />
-                                        <RadioButton x:Name="PickNoneRadio" Content="None" GroupName="ShellPick"
-                                                     VerticalAlignment="Center" Checked="OnPickModeChanged" />
-                                        <RadioButton x:Name="PickPartRadio" Content="Part" GroupName="ShellPick" IsChecked="True"
-                                                     VerticalAlignment="Center" Margin="12,0,0,0" Checked="OnPickModeChanged" />
-                                        <RadioButton x:Name="PickFaceRadio" Content="Face" GroupName="ShellPick"
-                                                     VerticalAlignment="Center" Margin="12,0,0,0" Checked="OnPickModeChanged" />
-                                        <RadioButton x:Name="PickNodeRadio" Content="Node" GroupName="ShellPick"
-                                                     VerticalAlignment="Center" Margin="12,0,0,0" Checked="OnPickModeChanged" />
-                                        <RadioButton x:Name="PickProbeRadio" Content="Probe" GroupName="ShellPick"
-                                                     VerticalAlignment="Center" Margin="12,0,0,0" Checked="OnPickModeChanged" />
-                                        <Button Content="Clear Selection" Click="OnClearSelection" Margin="16,0,0,0" />
-                                        <Button Content="Fit" Click="OnFitStatic" MinWidth="52" Margin="8,0,0,0" />
-                                    </WrapPanel>
-                                    <vp:WorkbenchViewport x:Name="ViewportStatic" PickMode="Part" />
-                                </DockPanel>
-                            </adl:LayoutDocument>
-                            <adl:LayoutDocument Title="Transient: Cantilever Beam" ContentId="Shell.Doc.Case2">
-                                <DockPanel x:Name="TransientDoc" Background="{DynamicResource Wb.Brush.Surface.Window}">
-                                    <WrapPanel DockPanel.Dock="Top" Margin="8,6" ItemHeight="26">
-                                        <wb:ToggleSwitch x:Name="AnimToggle" Content="Animate Vibration" />
-                                        <TextBlock Text="Deformation Scale:" VerticalAlignment="Center" Margin="20,0,8,0" />
-                                        <Slider x:Name="ScaleSlider" Width="140" VerticalAlignment="Center"
-                                                Minimum="0" Maximum="30" Value="10" />
-                                        <TextBlock VerticalAlignment="Center" Margin="8,0,0,0"
-                                                   Text="{Binding Value, ElementName=ScaleSlider, StringFormat=×{0:0.0}}" />
-                                        <Button Content="Fit" Click="OnFitTransient" MinWidth="52" Margin="16,0,0,0" />
-                                    </WrapPanel>
-                                    <!-- Frame sequence playback is application-driven: swap Displacements on CurrentFrameChanged -->
-                                    <wb:PlaybackBar x:Name="Playback" DockPanel.Dock="Bottom" Margin="8,4"
-                                                    AutomationProperties.AutomationId="ShellPlaybackBar"
-                                                    FramesPerSecond="30"
-                                                    CurrentFrameChanged="OnPlaybackFrameChanged" />
-                                    <vp:WorkbenchViewport x:Name="ViewportTransient" PickMode="Part"
-                                                          DeformationScale="{Binding Value, ElementName=ScaleSlider}"
-                                                          IsDeformationAnimated="{Binding IsChecked, ElementName=AnimToggle}" />
-                                </DockPanel>
-                            </adl:LayoutDocument>
-                            <adl:LayoutDocument Title="Charts &amp; Monitors" ContentId="Shell.Doc.Charts">
-                                <views:ChartsView x:Name="ChartsDoc" Background="{DynamicResource Wb.Brush.Surface.Window}" />
-                            </adl:LayoutDocument>
-                        </adl:LayoutDocumentPane>
-
-                        <adl:LayoutAnchorablePane DockHeight="200">
-                            <adl:LayoutAnchorable Title="Log" ContentId="Shell.Log">
-                                <wb:LogConsole x:Name="Console" />
+                        <!-- Left: Model Tree -->
+                        <adl:LayoutAnchorablePane DockWidth="248">
+                            <adl:LayoutAnchorable Title="Model" ContentId="Shell.ModelTree">
+                                <wb:ModelTree x:Name="Tree" />
                             </adl:LayoutAnchorable>
                         </adl:LayoutAnchorablePane>
+
+                        <!-- Center: Stage Documents + Bottom Interactive Dock -->
+                        <adl:LayoutPanel Orientation="Vertical">
+                            <adl:LayoutDocumentPane>
+                                <adl:LayoutDocument Title="Study Setup" ContentId="Shell.Doc.Setup" CanClose="False">
+                                    <views:StudySetupView x:Name="SetupView" />
+                                </adl:LayoutDocument>
+
+                                <adl:LayoutDocument Title="Solver &amp; Charts" ContentId="Shell.Doc.Monitor" CanClose="False">
+                                    <views:SolverMonitorView x:Name="MonitorView" />
+                                </adl:LayoutDocument>
+
+                                <adl:LayoutDocument Title="3D Static: Plate with Hole" ContentId="Shell.Doc.Static" CanClose="False" IsSelected="True">
+                                    <DockPanel x:Name="StaticDoc" Background="{DynamicResource Wb.Brush.Surface.Window}">
+                                        <WrapPanel DockPanel.Dock="Top" Margin="8,6" ItemHeight="26">
+                                            <TextBlock Text="Pick:" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                            <RadioButton x:Name="PickNoneRadio" Content="None" GroupName="ShellPick"
+                                                         VerticalAlignment="Center" Checked="OnPickModeChanged" />
+                                            <RadioButton x:Name="PickPartRadio" Content="Part" GroupName="ShellPick" IsChecked="True"
+                                                         VerticalAlignment="Center" Margin="10,0,0,0" Checked="OnPickModeChanged" />
+                                            <RadioButton x:Name="PickFaceRadio" Content="Face" GroupName="ShellPick"
+                                                         VerticalAlignment="Center" Margin="10,0,0,0" Checked="OnPickModeChanged" />
+                                            <RadioButton x:Name="PickNodeRadio" Content="Node" GroupName="ShellPick"
+                                                         VerticalAlignment="Center" Margin="10,0,0,0" Checked="OnPickModeChanged" />
+                                            <RadioButton x:Name="PickProbeRadio" Content="Probe" GroupName="ShellPick"
+                                                         VerticalAlignment="Center" Margin="10,0,0,0" Checked="OnPickModeChanged" />
+                                            <Button Content="Clear" Click="OnClearSelection" Margin="14,0,0,0" />
+                                            <Button Content="Fit" Click="OnFitStatic" MinWidth="48" Margin="6,0,0,0" />
+
+                                            <Border Width="1" Height="16" Background="{DynamicResource Wb.Brush.Border.Default}" Margin="12,0" />
+
+                                            <wb:ToggleSwitch x:Name="SectionSwitch"
+                                                             Content="Section Cut (X)"
+                                                             IsChecked="{Binding IsChecked, ElementName=RibbonSectionToggle, Mode=TwoWay}" />
+                                            <Slider x:Name="SectionOffsetSlider"
+                                                    Width="110"
+                                                    Minimum="-45"
+                                                    Maximum="45"
+                                                    Value="0"
+                                                    VerticalAlignment="Center"
+                                                    Margin="10,0,6,0"
+                                                    IsEnabled="{Binding IsChecked, ElementName=SectionSwitch}"
+                                                    ValueChanged="OnSectionOffsetChanged" />
+                                            <TextBlock VerticalAlignment="Center"
+                                                       Text="{Binding Value, ElementName=SectionOffsetSlider, StringFormat={}{0:0} mm}" />
+                                        </WrapPanel>
+                                        <vp:WorkbenchViewport x:Name="ViewportStatic" PickMode="Part" />
+                                    </DockPanel>
+                                </adl:LayoutDocument>
+
+                                <adl:LayoutDocument Title="3D Transient: Cantilever Beam" ContentId="Shell.Doc.Transient" CanClose="False">
+                                    <DockPanel x:Name="TransientDoc" Background="{DynamicResource Wb.Brush.Surface.Window}">
+                                        <WrapPanel DockPanel.Dock="Top" Margin="8,6" ItemHeight="26">
+                                            <wb:ToggleSwitch x:Name="AnimToggle" Content="Animate Vibration" />
+                                            <TextBlock Text="Deformation Scale:" VerticalAlignment="Center" Margin="20,0,8,0" />
+                                            <Slider x:Name="ScaleSlider" Width="140" VerticalAlignment="Center"
+                                                    Minimum="0" Maximum="30" Value="10" />
+                                            <TextBlock VerticalAlignment="Center" Margin="8,0,0,0"
+                                                       Text="{Binding Value, ElementName=ScaleSlider, StringFormat=×{0:0.0}}" />
+                                            <Button Content="Fit" Click="OnFitTransient" MinWidth="52" Margin="16,0,0,0" />
+                                        </WrapPanel>
+                                        <wb:PlaybackBar x:Name="Playback" DockPanel.Dock="Bottom" Margin="8,4"
+                                                        AutomationProperties.AutomationId="ShellPlaybackBar"
+                                                        FramesPerSecond="30"
+                                                        CurrentFrameChanged="OnPlaybackFrameChanged" />
+                                        <vp:WorkbenchViewport x:Name="ViewportTransient" PickMode="Part"
+                                                              DeformationScale="{Binding Value, ElementName=ScaleSlider}"
+                                                              IsDeformationAnimated="{Binding IsChecked, ElementName=AnimToggle}" />
+                                    </DockPanel>
+                                </adl:LayoutDocument>
+
+                                <adl:LayoutDocument Title="Results Matrix" ContentId="Shell.Doc.Results" CanClose="False">
+                                    <views:ResultsMatrixView x:Name="ResultsView" />
+                                </adl:LayoutDocument>
+                            </adl:LayoutDocumentPane>
+
+                            <!-- Bottom Anchorables: Log / Interactive REPL / AI Assistant -->
+                            <adl:LayoutAnchorablePane DockHeight="210">
+                                <adl:LayoutAnchorable Title="Log" ContentId="Shell.Log">
+                                    <wb:LogConsole x:Name="Console" />
+                                </adl:LayoutAnchorable>
+                                <adl:LayoutAnchorable Title="Console" ContentId="Shell.CommandConsole">
+                                    <wb:CommandConsole x:Name="ReplConsole"
+                                                       Prompt="cae&gt; "
+                                                       CommandSubmitted="OnReplCommandSubmitted" />
+                                </adl:LayoutAnchorable>
+                                <adl:LayoutAnchorable Title="AI Assistant" ContentId="Shell.Assistant">
+                                    <wb:AgentChatView x:Name="AssistantChat"
+                                                      AutoAppendUserMessage="True"
+                                                      MessageSubmitted="OnAssistantMessageSubmitted"
+                                                      CancelRequested="OnAssistantCancelRequested" />
+                                </adl:LayoutAnchorable>
+                            </adl:LayoutAnchorablePane>
+                        </adl:LayoutPanel>
+
+                        <!-- Right: Properties & Color Legend -->
+                        <adl:LayoutAnchorablePane DockWidth="296">
+                            <adl:LayoutAnchorable Title="Properties" ContentId="Shell.Properties">
+                                <wb:PropertyGrid x:Name="Props" />
+                            </adl:LayoutAnchorable>
+                            <adl:LayoutAnchorable Title="Legend" ContentId="Shell.Legend">
+                                <ScrollViewer x:Name="LegendHost" VerticalScrollBarVisibility="Auto"
+                                              Background="{DynamicResource Wb.Brush.Surface.Window}">
+                                    <StackPanel Margin="12">
+                                        <wb:ColorMapLegend x:Name="Legend"
+                                                           Height="220"
+                                                           HorizontalAlignment="Left" />
+                                        <wb:ColorScaleEditor x:Name="ScaleEditor" Margin="0,12,0,0" />
+                                    </StackPanel>
+                                </ScrollViewer>
+                            </adl:LayoutAnchorable>
+                        </adl:LayoutAnchorablePane>
+
                     </adl:LayoutPanel>
+                </adl:LayoutRoot>
+            </ad:DockingManager>
+        </DockPanel>
 
-                    <!-- Right: Properties + Legend (shares and edits the active document's ColorScale) -->
-                    <adl:LayoutAnchorablePane DockWidth="300">
-                        <adl:LayoutAnchorable Title="Properties" ContentId="Shell.Properties">
-                            <wb:PropertyGrid x:Name="Props" />
-                        </adl:LayoutAnchorable>
-                        <adl:LayoutAnchorable Title="Legend" ContentId="Shell.Legend">
-                            <ScrollViewer x:Name="LegendHost" VerticalScrollBarVisibility="Auto"
-                                          Background="{DynamicResource Wb.Brush.Surface.Window}">
-                                <StackPanel Margin="12">
-                                    <wb:ColorMapLegend x:Name="Legend"
-                                                       Height="220"
-                                                       HorizontalAlignment="Left" />
-                                    <wb:ColorScaleEditor x:Name="ScaleEditor" Margin="0,12,0,0" />
-                                </StackPanel>
-                            </ScrollViewer>
-                        </adl:LayoutAnchorable>
-                    </adl:LayoutAnchorablePane>
-
-                </adl:LayoutPanel>
-            </adl:LayoutRoot>
-        </ad:DockingManager>
-    </DockPanel>
+        <!-- Non-blocking Toast Overlay -->
+        <wb:ToastHost x:Name="Toasts"
+                      HorizontalAlignment="Right"
+                      VerticalAlignment="Bottom"
+                      Margin="0,0,14,32" />
+    </Grid>
 </wb:WorkbenchWindow>
