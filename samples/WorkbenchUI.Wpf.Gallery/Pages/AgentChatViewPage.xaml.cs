@@ -19,12 +19,7 @@ public partial class AgentChatViewPage : UserControl
             "Summarize boundary conditions",
         ];
 
-        Unloaded += (_, _) =>
-        {
-            _replyCts?.Cancel();
-            _replyCts?.Dispose();
-            _replyCts = null;
-        };
+        Unloaded += (_, _) => _replyCts?.Cancel();
 
         ChatExample.Xaml = """
             <wb:AgentChatView x:Name="ChatView"
@@ -47,9 +42,9 @@ public partial class AgentChatViewPage : UserControl
     private async void ChatView_MessageSubmitted(object? sender, AgentMessageSubmittedEventArgs e)
     {
         _replyCts?.Cancel();
-        _replyCts?.Dispose();
-        var cts = new CancellationTokenSource();
+        using var cts = new CancellationTokenSource();
         _replyCts = cts;
+        var token = cts.Token;
 
         ChatView.IsBusy = true;
         ChatView.BusyText = "Inspecting simulation model...";
@@ -62,7 +57,7 @@ public partial class AgentChatViewPage : UserControl
 
         try
         {
-            await Task.Delay(250, cts.Token);
+            await Task.Delay(250, token);
             tool.Result = "Matched 2 parts (KirschPlate, Boss), max SCF = 3.00";
             tool.Status = AgentToolCallStatus.Succeeded;
 
@@ -74,7 +69,7 @@ public partial class AgentChatViewPage : UserControl
             };
             foreach (var chunk in chunks)
             {
-                await Task.Delay(120, cts.Token);
+                await Task.Delay(120, token);
                 assistant.AppendDelta(chunk);
             }
         }
@@ -89,6 +84,7 @@ public partial class AgentChatViewPage : UserControl
             assistant.IsStreaming = false;
             if (ReferenceEquals(_replyCts, cts))
             {
+                _replyCts = null;
                 ChatView.IsBusy = false;
             }
         }

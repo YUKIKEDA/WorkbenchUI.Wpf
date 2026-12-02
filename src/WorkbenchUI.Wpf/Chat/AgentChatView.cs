@@ -410,16 +410,26 @@ public class AgentChatView : Control
         }
     }
 
-    private void AttachMessageHandler(AgentChatMessage message)
+    private void AttachMessageHandler(AgentChatMessage? message)
     {
+        if (message is null)
+        {
+            return;
+        }
+
         if (_subscribedMessages.Add(message))
         {
             PropertyChangedEventManager.AddHandler(message, OnMessagePropertyChanged, string.Empty);
         }
     }
 
-    private void DetachMessageHandler(AgentChatMessage message)
+    private void DetachMessageHandler(AgentChatMessage? message)
     {
+        if (message is null)
+        {
+            return;
+        }
+
         if (_subscribedMessages.Remove(message))
         {
             PropertyChangedEventManager.RemoveHandler(message, OnMessagePropertyChanged, string.Empty);

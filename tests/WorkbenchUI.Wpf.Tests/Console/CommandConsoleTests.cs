@@ -222,6 +222,55 @@ public class CommandConsoleTests
         });
     }
 
+    [Fact]
+    public void MaxHistory_ShrinkDuringHistoryNavigation_AdjustsHistoryIndexSafely()
+    {
+        StaTestRunner.Run(() =>
+        {
+            var console = new CommandConsole { MaxHistory = 10 };
+            foreach (var cmd in new[] { "cmd0", "cmd1", "cmd2", "cmd3" })
+            {
+                console.InputText = cmd;
+                console.Submit();
+            }
+
+            // Case 1: navigated to retained newest entry ("cmd3"), then shrink MaxHistory to 2 (["cmd2", "cmd3"]).
+            console.InputText = "draft";
+            Assert.True(console.NavigateHistoryPrevious());
+            Assert.Equal("cmd3", console.InputText);
+
+            console.MaxHistory = 2;
+            Assert.Equal(["cmd2", "cmd3"], console.CommandHistory);
+
+            Assert.True(console.NavigateHistoryPrevious());
+            Assert.Equal("cmd2", console.InputText);
+            Assert.False(console.NavigateHistoryPrevious());
+
+            Assert.True(console.NavigateHistoryNext());
+            Assert.Equal("cmd3", console.InputText);
+            Assert.True(console.NavigateHistoryNext());
+            Assert.Equal("draft", console.InputText);
+
+            // Case 2: navigated to an entry that gets evicted ("cmd0"/"cmd1"), then shrink MaxHistory to 2.
+            var console2 = new CommandConsole { MaxHistory = 10 };
+            foreach (var cmd in new[] { "cmd0", "cmd1", "cmd2", "cmd3" })
+            {
+                console2.InputText = cmd;
+                console2.Submit();
+            }
+
+            Assert.True(console2.NavigateHistoryPrevious()); // cmd3
+            Assert.True(console2.NavigateHistoryPrevious()); // cmd2
+            Assert.True(console2.NavigateHistoryPrevious()); // cmd1 (will be evicted)
+            Assert.Equal("cmd1", console2.InputText);
+
+            console2.MaxHistory = 2;
+            Assert.Equal(["cmd2", "cmd3"], console2.CommandHistory);
+            Assert.True(console2.NavigateHistoryPrevious());
+            Assert.Equal("cmd3", console2.InputText);
+        });
+    }
+
     private sealed class ConsoleHost : System.ComponentModel.INotifyPropertyChanged
     {
         private ObservableCollection<CommandConsoleEntry>? _entries = [new(CommandConsoleEntryKind.Info, "Hi")];

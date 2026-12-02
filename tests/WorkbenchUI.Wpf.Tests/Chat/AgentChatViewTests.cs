@@ -115,6 +115,26 @@ public class AgentChatViewTests
         });
     }
 
+    [Fact]
+    public void Messages_WithNullItems_ReplaceAddAndResetDoNotThrow()
+    {
+        StaTestRunner.Run(() =>
+        {
+            var initial = new ObservableCollection<AgentChatMessage>
+            {
+                null!,
+                new AgentChatMessage(AgentChatRole.User, "Hello"),
+            };
+
+            var view = new AgentChatView { Messages = initial };
+            initial.Add(null!);
+            initial.Clear();
+
+            Assert.Empty(initial);
+            Assert.False(view.HasMessages);
+        });
+    }
+
     private sealed class MessagesHost : System.ComponentModel.INotifyPropertyChanged
     {
         private ObservableCollection<AgentChatMessage>? _messages = [new(AgentChatRole.User, "Hello")];

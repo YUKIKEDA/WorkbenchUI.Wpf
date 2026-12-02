@@ -417,9 +417,24 @@ public class CommandConsole : Control
             return;
         }
 
-        while (_history.Count > MaxHistory)
+        var excess = _history.Count - MaxHistory;
+        if (excess <= 0)
+        {
+            return;
+        }
+
+        for (var i = 0; i < excess; i++)
         {
             _history.RemoveAt(0);
+        }
+
+        if (_historyIndex >= 0)
+        {
+            _historyIndex -= excess;
+            if (_historyIndex < 0)
+            {
+                _historyIndex = -1;
+            }
         }
     }
 
