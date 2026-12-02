@@ -22,15 +22,19 @@ namespace WorkbenchUI.Wpf.Controls;
 [TemplatePart(Name = PartDataGrid, Type = typeof(DataGrid))]
 [TemplatePart(Name = PartHeaderScrollViewer, Type = typeof(ScrollViewer))]
 [TemplatePart(Name = PartHeaderGrid, Type = typeof(Grid))]
+[TemplatePart(Name = PartHeaderRightSpacer, Type = typeof(ColumnDefinition))]
 public class MultiHeaderDataGrid : Control
 {
     private const string PartDataGrid = "PART_DataGrid";
     private const string PartHeaderScrollViewer = "PART_HeaderScrollViewer";
     private const string PartHeaderGrid = "PART_HeaderGrid";
+    private const string PartHeaderRightSpacer = "PART_HeaderRightSpacer";
 
     private static readonly Geometry AscendingSortGeometry = Geometry.Parse("M0,4 L4,0 L8,4 Z");
     private static readonly Geometry DescendingSortGeometry = Geometry.Parse("M0,0 L8,0 L4,4 Z");
     private static readonly SafeDoubleToGridLengthConverter ActualWidthConverter = new();
+    private static readonly Style HeaderActionButtonStyle = CreateHeaderActionButtonStyle();
+    private static readonly Style ResizeGripperStyle = CreateResizeGripperStyle();
 
     private readonly HashSet<MultiHeaderColumn> _trackedColumns = [];
     private readonly HashSet<ObservableCollection<MultiHeaderColumn>> _trackedCollections = [];
@@ -40,6 +44,7 @@ public class MultiHeaderDataGrid : Control
     private DataGrid? _dataGrid;
     private ScrollViewer? _headerScrollViewer;
     private Grid? _headerGrid;
+    private ColumnDefinition? _headerRightSpacer;
     private ScrollViewer? _dataGridScrollViewer;
     private bool _isRebuilding;
     private int _batchUpdateDepth;
@@ -329,14 +334,10 @@ public class MultiHeaderDataGrid : Control
         {
             _dataGrid.Loaded -= OnInnerDataGridLoaded;
             _dataGrid.SelectionChanged -= OnInnerDataGridSelectionChanged;
+            _dataGrid.RemoveHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(OnInnerDataGridScrollChanged));
         }
 
-        if (_dataGridScrollViewer is not null)
-        {
-            _dataGridScrollViewer.ScrollChanged -= OnDataGridScrollChanged;
-            _dataGridScrollViewer = null;
-        }
-
+        _dataGridScrollViewer = null;
         ClearHeaderGridBindings();
 
         base.OnApplyTemplate();
@@ -344,11 +345,13 @@ public class MultiHeaderDataGrid : Control
         _dataGrid = GetTemplateChild(PartDataGrid) as DataGrid;
         _headerScrollViewer = GetTemplateChild(PartHeaderScrollViewer) as ScrollViewer;
         _headerGrid = GetTemplateChild(PartHeaderGrid) as Grid;
+        _headerRightSpacer = GetTemplateChild(PartHeaderRightSpacer) as ColumnDefinition;
 
         if (_dataGrid is not null)
         {
             _dataGrid.Loaded += OnInnerDataGridLoaded;
             _dataGrid.SelectionChanged += OnInnerDataGridSelectionChanged;
+            _dataGrid.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(OnInnerDataGridScrollChanged));
             ApplyRowHeight(_dataGrid, RowHeight);
             HookDataGridScrollViewer();
         }
@@ -903,7 +906,7 @@ public class MultiHeaderDataGrid : Control
         else
         {
             var panel = new DockPanel();
-            if (column.IsGroup)
+            if (column.IsGroup && column.IsCollapsible)
             {
                 var chevron = new Path
                 {
@@ -930,7 +933,7 @@ public class MultiHeaderDataGrid : Control
         {
             var button = new Button
             {
-                Style = CreateHeaderActionButtonStyle(),
+                Style = HeaderActionButtonStyle,
                 Content = mainContent,
                 HorizontalContentAlignment = HorizontalAlignment.Stretch,
                 VerticalContentAlignment = VerticalAlignment.Center,
@@ -965,12 +968,8 @@ public class MultiHeaderDataGrid : Control
         {
             var gripper = new Thumb
             {
-                Width = 6,
+                Style = ResizeGripperStyle,
                 HorizontalAlignment = HorizontalAlignment.Right,
-                Background = Brushes.Transparent,
-                Cursor = Cursors.SizeWE,
-                Focusable = false,
-                IsTabStop = false,
             };
             var capturedIndex = leafIndex;
             gripper.DragDelta += (_, e) => OnColumnResizeDragDelta(column, capturedIndex, e.HorizontalChange);
@@ -1037,6 +1036,23 @@ public class MultiHeaderDataGrid : Control
             "HeaderBtnRoot"));
         template.Triggers.Add(pressedTrigger);
 
+        style.Setters.Add(new Setter(TemplateProperty, template));
+        style.Seal();
+        return style;
+    }
+
+    private static Style CreateResizeGripperStyle()
+    {
+        var style = new Style(typeof(Thumb));
+        style.Setters.Add(new Setter(WidthProperty, 6.0));
+        style.Setters.Add(new Setter(BackgroundProperty, Brushes.Transparent));
+        style.Setters.Add(new Setter(CursorProperty, Cursors.SizeWE));
+        style.Setters.Add(new Setter(FocusableProperty, false));
+        style.Setters.Add(new Setter(IsTabStopProperty, false));
+
+        var borderFactory = new FrameworkElementFactory(typeof(Border));
+        borderFactory.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(BackgroundProperty));
+        var template = new ControlTemplate(typeof(Thumb)) { VisualTree = borderFactory };
         style.Setters.Add(new Setter(TemplateProperty, template));
         style.Seal();
         return style;
@@ -1132,27 +1148,50 @@ public class MultiHeaderDataGrid : Control
         }
 
         var viewer = FindVisualChild<ScrollViewer>(_dataGrid);
-        if (ReferenceEquals(viewer, _dataGridScrollViewer))
+        if (viewer is not null)
+        {
+            _dataGridScrollViewer = viewer;
+            SyncHeaderScrollAndSpacer(viewer);
+        }
+    }
+
+    private void OnInnerDataGridScrollChanged(object sender, ScrollChangedEventArgs e)
+    {
+        if (e.OriginalSource is not ScrollViewer sv)
         {
             return;
         }
 
-        if (_dataGridScrollViewer is not null)
+        // Ignore scroll events from nested cell editors (e.g. TextBox PART_ContentHost).
+        if (_dataGridScrollViewer is null && string.Equals(sv.Name, "DG_ScrollViewer", StringComparison.Ordinal))
         {
-            _dataGridScrollViewer.ScrollChanged -= OnDataGridScrollChanged;
+            _dataGridScrollViewer = sv;
         }
 
-        _dataGridScrollViewer = viewer;
-        if (_dataGridScrollViewer is not null)
+        if (!ReferenceEquals(sv, _dataGridScrollViewer))
         {
-            _dataGridScrollViewer.ScrollChanged += OnDataGridScrollChanged;
-            _headerScrollViewer?.ScrollToHorizontalOffset(_dataGridScrollViewer.HorizontalOffset);
+            return;
         }
+
+        SyncHeaderScrollAndSpacer(sv);
     }
 
-    private void OnDataGridScrollChanged(object? sender, ScrollChangedEventArgs e)
+    private void SyncHeaderScrollAndSpacer(ScrollViewer sv)
     {
-        _headerScrollViewer?.ScrollToHorizontalOffset(e.HorizontalOffset);
+        if (_headerRightSpacer is not null)
+        {
+            var vBar = sv.Template?.FindName("PART_VerticalScrollBar", sv) as ScrollBar;
+            var vBarWidth = sv.ComputedVerticalScrollBarVisibility == Visibility.Visible
+                ? (vBar is { ActualWidth: > 0 } ? vBar.ActualWidth : SystemParameters.VerticalScrollBarWidth)
+                : 0.0;
+
+            if (Math.Abs(_headerRightSpacer.Width.Value - vBarWidth) > 0.5)
+            {
+                _headerRightSpacer.Width = new GridLength(vBarWidth, GridUnitType.Pixel);
+            }
+        }
+
+        _headerScrollViewer?.ScrollToHorizontalOffset(sv.HorizontalOffset);
     }
 
     private static T? FindVisualChild<T>(DependencyObject parent) where T : DependencyObject

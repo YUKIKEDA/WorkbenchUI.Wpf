@@ -413,4 +413,164 @@ public class MultiHeaderDataGridTests
             }
         });
     }
+
+    [Fact]
+    public void NonNegativeDoubleConverter_ClampsNegativeAndNonFiniteResiduals()
+    {
+        var converter = new NonNegativeDoubleConverter();
+
+        Assert.Equal(0.0, converter.Convert(-0.08352668213465408, typeof(double), null, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal(0.0, converter.Convert(-2.842170943040401E-14, typeof(double), null, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal(0.0, converter.Convert(double.NaN, typeof(double), null, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal(0.0, converter.Convert(double.PositiveInfinity, typeof(double), null, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal(0.0, converter.Convert(0.0, typeof(double), null, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal(18.0, converter.Convert(18.0, typeof(double), null, System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    [Fact]
+    public void HeaderChrome_UsesCustomTransparentResizeThumb_AndHidesChevronWhenNotCollapsible()
+    {
+        StaTestRunner.Run(() =>
+        {
+            var theme = new WorkbenchTheme();
+            Application.Current!.Resources.MergedDictionaries.Add(theme);
+            try
+            {
+                var grid = CreateTemplatedGrid(out var headerGrid, out _);
+
+                var fixedGroup = new MultiHeaderColumn { Header = "FixedGroup", IsCollapsible = false };
+                fixedGroup.Children.Add(new MultiHeaderColumn { Header = "ColA", BindingPath = nameof(SampleRow.Name), Width = 100 });
+                fixedGroup.Children.Add(new MultiHeaderColumn { Header = "ColB", BindingPath = nameof(SampleRow.Stress), Width = 100 });
+                grid.Columns!.Add(fixedGroup);
+
+                var borders = headerGrid.Children.OfType<Border>().ToList();
+                var fixedGroupBorder = borders[0];
+                // Non-collapsible group must NOT draw a chevron Path inside its header DockPanel.
+                Assert.Null(FindDescendant<System.Windows.Shapes.Path>(fixedGroupBorder));
+
+                // Leaf header resize Thumb must have an explicit custom ControlTemplate (transparent border, not default Aero white bar).
+                var leafBorder = borders[1];
+                var thumb = FindDescendant<Thumb>(leafBorder);
+                Assert.NotNull(thumb);
+                Assert.NotNull(thumb.Template);
+                Assert.Equal(Brushes.Transparent, thumb.Background);
+            }
+            finally
+            {
+                Application.Current.Resources.MergedDictionaries.Remove(theme);
+            }
+        });
+    }
+
+    [Fact]
+    public void ScrollSync_IgnoresNestedCellScrollViewerEvents_AndSyncsDataGridScrollViewerOffset()
+    {
+        StaTestRunner.Run(() =>
+        {
+            var theme = new WorkbenchTheme();
+            Application.Current!.Resources.MergedDictionaries.Add(theme);
+            try
+            {
+                var cellSvFactory = new FrameworkElementFactory(typeof(ScrollViewer));
+                cellSvFactory.SetValue(FrameworkElement.NameProperty, "NestedCellScroll");
+                cellSvFactory.SetValue(ScrollViewer.HorizontalScrollBarVisibilityProperty, ScrollBarVisibility.Auto);
+                var cellBody = new FrameworkElementFactory(typeof(Border));
+                cellBody.SetValue(FrameworkElement.WidthProperty, 400.0);
+                cellBody.SetValue(FrameworkElement.HeightProperty, 20.0);
+                cellSvFactory.AppendChild(cellBody);
+                var cellTemplate = new DataTemplate { VisualTree = cellSvFactory };
+                cellTemplate.Seal();
+
+                var grid = CreateTemplatedGrid(out _, out var innerGrid);
+                grid.Columns!.Add(new MultiHeaderColumn
+                {
+                    Header = "Nested",
+                    BindingPath = nameof(SampleRow.Name),
+                    CellTemplate = cellTemplate,
+                    Width = 100,
+                });
+                for (var i = 1; i < 6; i++)
+                {
+                    grid.Columns.Add(new MultiHeaderColumn
+                    {
+                        Header = $"Column {i}",
+                        BindingPath = nameof(SampleRow.Name),
+                        Width = 220,
+                    });
+                }
+
+                grid.ItemsSource = new ObservableCollection<SampleRow>
+                {
+                    new() { Name = "LongValue_01", Stress = 100 },
+                    new() { Name = "LongValue_02", Stress = 200 },
+                };
+                grid.Measure(new Size(600, 300));
+                grid.Arrange(new Rect(0, 0, 600, 300));
+                grid.UpdateLayout();
+
+                var headerScroll = Assert.IsType<ScrollViewer>(grid.Template.FindName("PART_HeaderScrollViewer", grid));
+                var dgScroll = Assert.IsType<ScrollViewer>(innerGrid.Template.FindName("DG_ScrollViewer", innerGrid)
+                                ?? FindDescendant<ScrollViewer>(innerGrid));
+
+                // Scroll DataGrid horizontally and flush layout so DG_ScrollViewer syncs PART_HeaderScrollViewer.
+                dgScroll.ScrollToHorizontalOffset(120);
+                grid.UpdateLayout();
+                Assert.True(dgScroll.HorizontalOffset > 0);
+                Assert.Equal(dgScroll.HorizontalOffset, headerScroll.HorizontalOffset, precision: 2);
+
+                // Trigger a real ScrollChanged event on the nested cell ScrollViewer at offset 40.
+                var nestedCellScroll = FindDescendantByName<ScrollViewer>(innerGrid, "NestedCellScroll");
+                Assert.NotNull(nestedCellScroll);
+                nestedCellScroll.ScrollToHorizontalOffset(40);
+                grid.UpdateLayout();
+
+                // Header scroll offset must track DG_ScrollViewer rather than following the nested cell ScrollViewer.
+                Assert.Equal(dgScroll.HorizontalOffset, headerScroll.HorizontalOffset, precision: 2);
+            }
+            finally
+            {
+                Application.Current.Resources.MergedDictionaries.Remove(theme);
+            }
+        });
+    }
+
+    private static T? FindDescendantByName<T>(DependencyObject root, string name) where T : FrameworkElement
+    {
+        var count = VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is T typed && string.Equals(typed.Name, name, StringComparison.Ordinal))
+            {
+                return typed;
+            }
+
+            if (FindDescendantByName<T>(child, name) is { } nested)
+            {
+                return nested;
+            }
+        }
+
+        return null;
+    }
+
+    private static T? FindDescendant<T>(DependencyObject root) where T : DependencyObject
+    {
+        var count = VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is T typed)
+            {
+                return typed;
+            }
+
+            if (FindDescendant<T>(child) is { } nested)
+            {
+                return nested;
+            }
+        }
+
+        return null;
+    }
 }

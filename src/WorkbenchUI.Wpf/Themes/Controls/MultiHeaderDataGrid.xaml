@@ -27,14 +27,26 @@
                                 <RowDefinition Height="*" />
                             </Grid.RowDefinitions>
 
-                            <ScrollViewer x:Name="PART_HeaderScrollViewer"
-                                          Grid.Row="0"
-                                          Background="{TemplateBinding HeaderBackground}"
-                                          Focusable="False"
-                                          HorizontalScrollBarVisibility="Hidden"
-                                          VerticalScrollBarVisibility="Hidden">
-                                <Grid x:Name="PART_HeaderGrid" />
-                            </ScrollViewer>
+                            <Grid Grid.Row="0" Background="{TemplateBinding HeaderBackground}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition x:Name="PART_HeaderRightSpacer" Width="0" />
+                                </Grid.ColumnDefinitions>
+
+                                <ScrollViewer x:Name="PART_HeaderScrollViewer"
+                                              Grid.Column="0"
+                                              Background="{TemplateBinding HeaderBackground}"
+                                              Focusable="False"
+                                              HorizontalScrollBarVisibility="Hidden"
+                                              VerticalScrollBarVisibility="Hidden">
+                                    <Grid x:Name="PART_HeaderGrid" />
+                                </ScrollViewer>
+
+                                <Border Grid.Column="1"
+                                        Background="{TemplateBinding HeaderBackground}"
+                                        BorderBrush="{TemplateBinding HeaderBorderBrush}"
+                                        BorderThickness="0,0,0,1" />
+                            </Grid>
 
                             <DataGrid x:Name="PART_DataGrid"
                                       Grid.Row="1"
