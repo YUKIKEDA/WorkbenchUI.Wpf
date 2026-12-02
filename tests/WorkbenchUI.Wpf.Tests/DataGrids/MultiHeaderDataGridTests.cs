@@ -444,6 +444,10 @@ public class MultiHeaderDataGridTests
                 grid.Columns!.Add(fixedGroup);
 
                 var borders = headerGrid.Children.OfType<Border>().ToList();
+                Assert.True(grid.UseLayoutRounding);
+                Assert.True(headerGrid.UseLayoutRounding);
+                Assert.All(borders, b => Assert.Equal(Brushes.Transparent, b.Background));
+
                 var fixedGroupBorder = borders[0];
                 // Non-collapsible group must NOT draw a chevron Path inside its header DockPanel.
                 Assert.Null(FindDescendant<System.Windows.Shapes.Path>(fixedGroupBorder));
