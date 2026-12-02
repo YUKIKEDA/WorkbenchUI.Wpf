@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 
 namespace WorkbenchUI.Wpf.Controls;
 
@@ -36,6 +37,7 @@ public class ImageViewer : Control
     private ButtonBase? _rotateLeftButton;
     private ButtonBase? _rotateRightButton;
     private bool _isPanning;
+    private bool _needsInitialFit;
     private Point _lastPanPoint;
 
     static ImageViewer()
@@ -75,7 +77,7 @@ public class ImageViewer : Control
 
     /// <summary>Identifies the <see cref="MinZoom"/> dependency property.</summary>
     public static readonly DependencyProperty MinZoomProperty = DependencyProperty.Register(
-        nameof(MinZoom), typeof(double), typeof(ImageViewer), new PropertyMetadata(0.05));
+        nameof(MinZoom), typeof(double), typeof(ImageViewer), new PropertyMetadata(0.05, OnZoomBoundsChanged));
 
     /// <summary>Gets or sets the minimum allowed zoom factor.</summary>
     public double MinZoom
@@ -86,7 +88,7 @@ public class ImageViewer : Control
 
     /// <summary>Identifies the <see cref="MaxZoom"/> dependency property.</summary>
     public static readonly DependencyProperty MaxZoomProperty = DependencyProperty.Register(
-        nameof(MaxZoom), typeof(double), typeof(ImageViewer), new PropertyMetadata(32.0));
+        nameof(MaxZoom), typeof(double), typeof(ImageViewer), new PropertyMetadata(32.0, OnZoomBoundsChanged));
 
     /// <summary>Gets or sets the maximum allowed zoom factor.</summary>
     public double MaxZoom
@@ -109,7 +111,7 @@ public class ImageViewer : Control
     /// <summary>Identifies the <see cref="OffsetX"/> dependency property.</summary>
     public static readonly DependencyProperty OffsetXProperty = DependencyProperty.Register(
         nameof(OffsetX), typeof(double), typeof(ImageViewer),
-        new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault));
+        new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault, null, CoerceFiniteZero));
 
     /// <summary>Gets or sets the horizontal viewport pan offset in DIPs.</summary>
     public double OffsetX
@@ -121,7 +123,7 @@ public class ImageViewer : Control
     /// <summary>Identifies the <see cref="OffsetY"/> dependency property.</summary>
     public static readonly DependencyProperty OffsetYProperty = DependencyProperty.Register(
         nameof(OffsetY), typeof(double), typeof(ImageViewer),
-        new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault));
+        new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault, null, CoerceFiniteZero));
 
     /// <summary>Gets or sets the vertical viewport pan offset in DIPs.</summary>
     public double OffsetY
@@ -132,7 +134,7 @@ public class ImageViewer : Control
 
     /// <summary>Identifies the <see cref="RotationAngle"/> dependency property.</summary>
     public static readonly DependencyProperty RotationAngleProperty = DependencyProperty.Register(
-        nameof(RotationAngle), typeof(double), typeof(ImageViewer), new PropertyMetadata(0.0));
+        nameof(RotationAngle), typeof(double), typeof(ImageViewer), new PropertyMetadata(0.0, null, CoerceFiniteZero));
 
     /// <summary>Gets or sets the image clockwise rotation angle in degrees.</summary>
     public double RotationAngle
@@ -223,9 +225,11 @@ public class ImageViewer : Control
             _viewport.MouseLeftButtonDown -= OnViewportMouseLeftButtonDown;
             _viewport.MouseMove -= OnViewportMouseMove;
             _viewport.MouseLeftButtonUp -= OnViewportMouseLeftButtonUp;
+            _viewport.LostMouseCapture -= OnViewportLostMouseCapture;
             _viewport.SizeChanged -= OnViewportSizeChanged;
         }
 
+        _isPanning = false;
         DetachButton(_fitButton, OnFitClick);
         DetachButton(_resetZoomButton, OnResetZoomClick);
         DetachButton(_zoomInButton, OnZoomInClick);
@@ -249,6 +253,7 @@ public class ImageViewer : Control
             _viewport.MouseLeftButtonDown += OnViewportMouseLeftButtonDown;
             _viewport.MouseMove += OnViewportMouseMove;
             _viewport.MouseLeftButtonUp += OnViewportMouseLeftButtonUp;
+            _viewport.LostMouseCapture += OnViewportLostMouseCapture;
             _viewport.SizeChanged += OnViewportSizeChanged;
         }
 
@@ -272,7 +277,7 @@ public class ImageViewer : Control
 
         var (vw, vh) = GetViewportDimensions();
         var (iw, ih) = (Source.Width, Source.Height);
-        if (vw <= 0 || vh <= 0 || iw <= 0 || ih <= 0 || double.IsNaN(iw) || double.IsNaN(ih))
+        if (vw <= 0 || vh <= 0 || iw <= 0 || ih <= 0 || !double.IsFinite(iw) || !double.IsFinite(ih))
         {
             return;
         }
@@ -284,24 +289,27 @@ public class ImageViewer : Control
         var padding = 16.0;
         var availW = Math.Max(1.0, vw - padding);
         var availH = Math.Max(1.0, vh - padding);
-        var fitZoom = Math.Min(availW / effectiveW, availH / effectiveH);
-        fitZoom = ClampZoom(fitZoom);
+        var fitZoom = ClampZoom(Math.Min(availW / effectiveW, availH / effectiveH));
 
+        _needsInitialFit = false;
         SetCurrentValue(ZoomProperty, fitZoom);
         SetCurrentValue(OffsetXProperty, (vw - iw * fitZoom) * 0.5);
         SetCurrentValue(OffsetYProperty, (vh - ih * fitZoom) * 0.5);
     }
 
-    /// <summary>Resets <see cref="Zoom"/> to 1.0 (100%) and centers the image in the viewport.</summary>
+    /// <summary>Resets <see cref="Zoom"/> to 1.0 (100%, clamped to bounds) and centers the image in the viewport.</summary>
     public void ResetZoom()
     {
+        _needsInitialFit = false;
         SetCurrentValue(ZoomProperty, 1.0);
+        var actualZoom = Zoom;
 
         var (vw, vh) = GetViewportDimensions();
-        if (Source is not null && vw > 0 && vh > 0 && Source.Width > 0 && Source.Height > 0)
+        if (Source is not null && vw > 0 && vh > 0 && Source.Width > 0 && Source.Height > 0 &&
+            double.IsFinite(Source.Width) && double.IsFinite(Source.Height))
         {
-            SetCurrentValue(OffsetXProperty, (vw - Source.Width) * 0.5);
-            SetCurrentValue(OffsetYProperty, (vh - Source.Height) * 0.5);
+            SetCurrentValue(OffsetXProperty, (vw - Source.Width * actualZoom) * 0.5);
+            SetCurrentValue(OffsetYProperty, (vh - Source.Height * actualZoom) * 0.5);
         }
         else
         {
@@ -311,21 +319,22 @@ public class ImageViewer : Control
     }
 
     /// <summary>Zooms in around the viewport center.</summary>
-    public void ZoomIn() => ZoomAt(Zoom * ZoomFactor, GetViewportCenter());
+    public void ZoomIn() => ZoomAt(Zoom * SafeZoomFactor(), GetViewportCenter());
 
     /// <summary>Zooms out around the viewport center.</summary>
-    public void ZoomOut() => ZoomAt(Zoom / Math.Max(1.01, ZoomFactor), GetViewportCenter());
+    public void ZoomOut() => ZoomAt(Zoom / SafeZoomFactor(), GetViewportCenter());
 
     /// <summary>Sets <see cref="Zoom"/> to <paramref name="targetZoom"/> while keeping the pixel under <paramref name="pivot"/> anchored.</summary>
     public void ZoomAt(double targetZoom, Point pivot)
     {
         var oldZoom = Zoom;
         var newZoom = ClampZoom(targetZoom);
-        if (oldZoom <= 0 || Math.Abs(newZoom - oldZoom) < 1e-9)
+        if (oldZoom <= 0 || Math.Abs(newZoom - oldZoom) < 1e-9 || !double.IsFinite(pivot.X) || !double.IsFinite(pivot.Y))
         {
             return;
         }
 
+        _needsInitialFit = false;
         var ratio = newZoom / oldZoom;
         var newOffsetX = pivot.X - (pivot.X - OffsetX) * ratio;
         var newOffsetY = pivot.Y - (pivot.Y - OffsetY) * ratio;
@@ -343,26 +352,43 @@ public class ImageViewer : Control
 
     #endregion
 
+    private static object CoerceFiniteZero(DependencyObject d, object baseValue)
+    {
+        var v = (double)baseValue;
+        return double.IsFinite(v) ? v : 0.0;
+    }
+
+    private static void OnZoomBoundsChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
+        ((ImageViewer)d).CoerceValue(ZoomProperty);
+
     private static object CoerceZoom(DependencyObject d, object baseValue)
     {
         var viewer = (ImageViewer)d;
         return viewer.ClampZoom((double)baseValue);
     }
 
+    private double SafeZoomFactor() =>
+        double.IsFinite(ZoomFactor) && ZoomFactor > 1.01 ? ZoomFactor : 1.25;
+
     private double ClampZoom(double value)
     {
-        if (double.IsNaN(value) || double.IsInfinity(value))
+        if (!double.IsFinite(value))
         {
-            return 1.0;
+            value = 1.0;
         }
 
-        var min = Math.Max(0.001, MinZoom);
-        var max = Math.Max(min, MaxZoom);
+        var min = double.IsFinite(MinZoom) ? Math.Max(0.001, MinZoom) : 0.05;
+        var max = double.IsFinite(MaxZoom) ? Math.Max(min, MaxZoom) : Math.Max(min, 32.0);
         return Math.Clamp(value, min, max);
     }
 
     private static double NormalizeAngle(double angle)
     {
+        if (!double.IsFinite(angle))
+        {
+            return 0.0;
+        }
+
         var result = angle % 360.0;
         return result < 0 ? result + 360.0 : result;
     }
@@ -384,19 +410,36 @@ public class ImageViewer : Control
         var src = e.NewValue as ImageSource;
 
         viewer.SetValue(HasImagePropertyKey, src is not null);
-        viewer.SetValue(ImageWidthPropertyKey, src is not null && !double.IsNaN(src.Width) ? (int)Math.Round(src.Width) : 0);
-        viewer.SetValue(ImageHeightPropertyKey, src is not null && !double.IsNaN(src.Height) ? (int)Math.Round(src.Height) : 0);
+        viewer.SetValue(ImageWidthPropertyKey, ResolvePixelDimension(src, isWidth: true));
+        viewer.SetValue(ImageHeightPropertyKey, ResolvePixelDimension(src, isWidth: false));
         viewer.SetCurrentValue(RotationAngleProperty, 0.0);
+        viewer._needsInitialFit = src is not null && viewer.AutoFitOnSourceChanged;
 
-        if (src is not null && viewer.AutoFitOnSourceChanged)
+        if (viewer._needsInitialFit)
         {
             viewer.FitToView();
         }
     }
 
+    private static int ResolvePixelDimension(ImageSource? src, bool isWidth)
+    {
+        if (src is BitmapSource bmp)
+        {
+            return isWidth ? bmp.PixelWidth : bmp.PixelHeight;
+        }
+
+        if (src is null)
+        {
+            return 0;
+        }
+
+        var val = isWidth ? src.Width : src.Height;
+        return double.IsFinite(val) && val >= 0 && val <= int.MaxValue ? (int)Math.Round(val) : 0;
+    }
+
     private void OnViewportSizeChanged(object sender, SizeChangedEventArgs e)
     {
-        if (AutoFitOnSourceChanged && Source is not null && Math.Abs(OffsetX) < 1e-6 && Math.Abs(OffsetY) < 1e-6)
+        if (_needsInitialFit && AutoFitOnSourceChanged && Source is not null)
         {
             FitToView();
         }
@@ -409,7 +452,8 @@ public class ImageViewer : Control
             return;
         }
 
-        var factor = e.Delta > 0 ? ZoomFactor : 1.0 / Math.Max(1.01, ZoomFactor);
+        var step = SafeZoomFactor();
+        var factor = e.Delta > 0 ? step : 1.0 / step;
         ZoomAt(Zoom * factor, e.GetPosition(_viewport));
         e.Handled = true;
     }
@@ -428,6 +472,7 @@ public class ImageViewer : Control
             return;
         }
 
+        _needsInitialFit = false;
         _isPanning = true;
         _lastPanPoint = e.GetPosition(_viewport);
         _viewport.CaptureMouse();
@@ -458,6 +503,9 @@ public class ImageViewer : Control
             e.Handled = true;
         }
     }
+
+    private void OnViewportLostMouseCapture(object sender, MouseEventArgs e) =>
+        _isPanning = false;
 
     private void OnFitClick(object sender, RoutedEventArgs e) => FitToView();
     private void OnResetZoomClick(object sender, RoutedEventArgs e) => ResetZoom();

@@ -41,7 +41,7 @@ public class CommandConsole : Control
     private ListBox? _outputList;
     private TextBox? _inputTextBox;
     private ButtonBase? _submitButton;
-    private ObservableCollection<CommandConsoleEntry> _entries;
+    private ObservableCollection<CommandConsoleEntry>? _entries;
     private int _historyIndex = -1;
     private string _historyDraft = string.Empty;
     private List<string>? _autoCompleteMatches;
@@ -58,9 +58,7 @@ public class CommandConsole : Control
     /// <summary>Initializes a new instance of the <see cref="CommandConsole"/> class.</summary>
     public CommandConsole()
     {
-        _entries = [];
-        _entries.CollectionChanged += OnEntriesCollectionChanged;
-        SetValue(EntriesProperty, _entries);
+        SetCurrentValue(EntriesProperty, new ObservableCollection<CommandConsoleEntry>());
     }
 
     /// <inheritdoc />
@@ -78,9 +76,9 @@ public class CommandConsole : Control
         new PropertyMetadata(null, OnEntriesPropertyChanged));
 
     /// <summary>Gets or sets the collection of console entries displayed in the output log.</summary>
-    public ObservableCollection<CommandConsoleEntry> Entries
+    public ObservableCollection<CommandConsoleEntry>? Entries
     {
-        get => (ObservableCollection<CommandConsoleEntry>)GetValue(EntriesProperty);
+        get => (ObservableCollection<CommandConsoleEntry>?)GetValue(EntriesProperty);
         set => SetValue(EntriesProperty, value);
     }
 
@@ -154,7 +152,7 @@ public class CommandConsole : Control
 
     /// <summary>Identifies the <see cref="MaxEntries"/> dependency property.</summary>
     public static readonly DependencyProperty MaxEntriesProperty = DependencyProperty.Register(
-        nameof(MaxEntries), typeof(int), typeof(CommandConsole), new PropertyMetadata(2000));
+        nameof(MaxEntries), typeof(int), typeof(CommandConsole), new PropertyMetadata(2000, OnMaxEntriesChanged));
 
     /// <summary>Gets or sets the maximum number of retained entries (0 disables trimming).</summary>
     public int MaxEntries
@@ -165,7 +163,7 @@ public class CommandConsole : Control
 
     /// <summary>Identifies the <see cref="MaxHistory"/> dependency property.</summary>
     public static readonly DependencyProperty MaxHistoryProperty = DependencyProperty.Register(
-        nameof(MaxHistory), typeof(int), typeof(CommandConsole), new PropertyMetadata(200));
+        nameof(MaxHistory), typeof(int), typeof(CommandConsole), new PropertyMetadata(200, OnMaxHistoryChanged));
 
     /// <summary>Gets or sets the maximum number of retained command history items (0 disables trimming).</summary>
     public int MaxHistory
@@ -273,10 +271,7 @@ public class CommandConsole : Control
         if (_history.Count == 0 || !string.Equals(_history[^1], command, StringComparison.Ordinal))
         {
             _history.Add(command);
-            if (MaxHistory > 0 && _history.Count > MaxHistory)
-            {
-                _history.RemoveAt(0);
-            }
+            TrimHistory();
         }
 
         if (EchoCommands)
@@ -310,19 +305,20 @@ public class CommandConsole : Control
     /// <summary>Appends an entry of the specified <paramref name="kind"/>.</summary>
     public void AppendEntry(CommandConsoleEntryKind kind, string text)
     {
+        var target = EnsureEntries();
         if (MaxEntries > 0)
         {
-            while (_entries.Count >= MaxEntries)
+            while (target.Count >= MaxEntries)
             {
-                _entries.RemoveAt(0);
+                target.RemoveAt(0);
             }
         }
 
-        _entries.Add(new CommandConsoleEntry(kind, text));
+        target.Add(new CommandConsoleEntry(kind, text));
     }
 
     /// <summary>Clears all entries in the output log.</summary>
-    public void Clear() => _entries.Clear();
+    public void Clear() => _entries?.Clear();
 
     /// <summary>Moves to the previous (older) item in <see cref="CommandHistory"/>.</summary>
     public bool NavigateHistoryPrevious()
@@ -378,12 +374,13 @@ public class CommandConsole : Control
         if (_autoCompleteMatches is null)
         {
             var prefix = InputText ?? string.Empty;
-            IEnumerable<string>? rawMatches = AutoCompleteProvider is not null
+            IEnumerable<string?>? rawMatches = AutoCompleteProvider is not null
                 ? AutoCompleteProvider(prefix)
-                : Suggestions?.Where(s => s.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
+                : Suggestions?.Where(s => !string.IsNullOrEmpty(s) && s.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
 
             var list = rawMatches?
                 .Where(static s => !string.IsNullOrEmpty(s))
+                .Select(static s => s!)
                 .Distinct(StringComparer.Ordinal)
                 .ToList();
 
@@ -402,6 +399,29 @@ public class CommandConsole : Control
     }
 
     #endregion
+
+    private ObservableCollection<CommandConsoleEntry> EnsureEntries()
+    {
+        if (_entries is null)
+        {
+            SetCurrentValue(EntriesProperty, new ObservableCollection<CommandConsoleEntry>());
+        }
+
+        return _entries!;
+    }
+
+    private void TrimHistory()
+    {
+        if (MaxHistory <= 0)
+        {
+            return;
+        }
+
+        while (_history.Count > MaxHistory)
+        {
+            _history.RemoveAt(0);
+        }
+    }
 
     private void SetInputInternal(string value)
     {
@@ -435,25 +455,34 @@ public class CommandConsole : Control
         }
     }
 
+    private static void OnMaxEntriesChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
+        ((CommandConsole)d).TrimExcessEntries();
+
+    private static void OnMaxHistoryChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
+        ((CommandConsole)d).TrimHistory();
+
     private static void OnEntriesPropertyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var console = (CommandConsole)d;
         if (e.OldValue is ObservableCollection<CommandConsoleEntry> oldCol)
         {
-            oldCol.CollectionChanged -= console.OnEntriesCollectionChanged;
+            CollectionChangedEventManager.RemoveHandler(oldCol, console.OnEntriesCollectionChanged);
         }
 
-        console._entries = e.NewValue as ObservableCollection<CommandConsoleEntry> ?? [];
-        if (!ReferenceEquals(e.NewValue, console._entries))
+        console._entries = e.NewValue as ObservableCollection<CommandConsoleEntry>;
+        if (console._entries is not null)
         {
-            console.SetValue(EntriesProperty, console._entries);
+            CollectionChangedEventManager.AddHandler(console._entries, console.OnEntriesCollectionChanged);
         }
-
-        console._entries.CollectionChanged += console.OnEntriesCollectionChanged;
     }
 
     private void OnEntriesCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
+        if (_entries is null)
+        {
+            return;
+        }
+
         if (MaxEntries > 0 && _entries.Count > MaxEntries)
         {
             Dispatcher.BeginInvoke(TrimExcessEntries);
@@ -470,7 +499,7 @@ public class CommandConsole : Control
     private void ScrollToLatestEntry()
     {
         _scrollPending = false;
-        if (AutoScroll && _outputList is not null && _entries.Count > 0)
+        if (AutoScroll && _outputList is not null && _entries is { Count: > 0 })
         {
             _outputList.ScrollIntoView(_entries[^1]);
         }
@@ -478,7 +507,7 @@ public class CommandConsole : Control
 
     private void TrimExcessEntries()
     {
-        if (MaxEntries <= 0)
+        if (_entries is null || MaxEntries <= 0)
         {
             return;
         }
@@ -508,7 +537,7 @@ public class CommandConsole : Control
                 e.Handled = NavigateHistoryNext();
                 break;
 
-            case Key.Tab:
+            case Key.Tab when Keyboard.Modifiers == ModifierKeys.None && !string.IsNullOrWhiteSpace(InputText):
                 if (ApplyAutoComplete())
                 {
                     e.Handled = true;

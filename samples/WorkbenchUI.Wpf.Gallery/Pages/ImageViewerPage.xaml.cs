@@ -13,7 +13,8 @@ public partial class ImageViewerPage : UserControl
         Viewer.Source = CreateSampleHeatmap(512, 320);
 
         ViewerExample.Xaml = """
-            <wb:ImageViewer Source="{Binding PreviewImage}"
+            <wb:ImageViewer x:Name="Viewer"
+                            Source="{Binding PreviewImage}"
                             ShowCheckerboard="True"
                             Height="380" />
             """;

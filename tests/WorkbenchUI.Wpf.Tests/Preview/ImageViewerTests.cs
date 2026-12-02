@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using WorkbenchUI.Wpf.Controls;
@@ -104,6 +105,21 @@ public class ImageViewerTests
 
                 viewer.FitToView();
                 Assert.InRange(viewer.Zoom, 0.4, 0.6);
+
+                // Changing MinZoom/MaxZoom re-coerces active Zoom cleanly.
+                viewer.MinZoom = 1.5;
+                Assert.Equal(1.5, viewer.Zoom);
+
+                // ResetZoom clamps to MinZoom and centers using actualZoom without NaN.
+                viewer.ResetZoom();
+                Assert.Equal(1.5, viewer.Zoom);
+                Assert.True(double.IsFinite(viewer.OffsetX) && double.IsFinite(viewer.OffsetY));
+
+                viewer.Zoom = double.NaN;
+                Assert.True(double.IsFinite(viewer.Zoom));
+
+                var vp = Assert.IsAssignableFrom<FrameworkElement>(viewer.Template.FindName("PART_Viewport", viewer));
+                vp.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, 0) { RoutedEvent = UIElement.LostMouseCaptureEvent });
             }
             finally
             {

@@ -1,6 +1,9 @@
+using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Data;
+using System.Windows.Input;
 using System.Windows.Threading;
 using WorkbenchUI.Wpf.Controls;
 using WorkbenchUI.Wpf.Theming;
@@ -167,5 +170,75 @@ public class CommandConsoleTests
                 Application.Current.Resources.MergedDictionaries.Remove(theme);
             }
         });
+    }
+
+    [Fact]
+    public void AutoCompleteWithNullSuggestion_ShiftTabFocusEscape_AndEntriesBindingPreservation()
+    {
+        StaTestRunner.Run(() =>
+        {
+            var theme = new WorkbenchTheme();
+            Application.Current!.Resources.MergedDictionaries.Add(theme);
+            try
+            {
+                var console = new CommandConsole
+                {
+                    Suggestions = [null!, "solve", "status"],
+                    InputText = "s",
+                };
+                Assert.True(console.ApplyAutoComplete());
+                Assert.Equal("solve", console.InputText);
+
+                console.BeginInit();
+                console.EndInit();
+                console.Measure(new Size(500, 260));
+                console.Arrange(new Rect(0, 0, 500, 260));
+                console.UpdateLayout();
+
+                // Empty input + Tab should NOT trap keyboard focus traversal.
+                var input = Assert.IsType<TextBox>(console.Template.FindName("PART_InputTextBox", console));
+                console.InputText = string.Empty;
+                var tabEvent = new KeyEventArgs(Keyboard.PrimaryDevice, new DummyPresentationSource(), 0, Key.Tab)
+                {
+                    RoutedEvent = UIElement.PreviewKeyDownEvent,
+                };
+                input.RaiseEvent(tabEvent);
+                Assert.False(tabEvent.Handled);
+
+                // Setting Entries to null via Binding must NOT destroy the Binding.
+                var host = new ConsoleHost();
+                console.DataContext = host;
+                console.SetBinding(CommandConsole.EntriesProperty, new Binding(nameof(ConsoleHost.Entries)) { Mode = BindingMode.OneWay });
+                Assert.Same(host.Entries, console.Entries);
+
+                host.SetEntries(null);
+                Assert.NotNull(BindingOperations.GetBinding(console, CommandConsole.EntriesProperty));
+                Assert.Null(console.Entries);
+            }
+            finally
+            {
+                Application.Current.Resources.MergedDictionaries.Remove(theme);
+            }
+        });
+    }
+
+    private sealed class ConsoleHost : System.ComponentModel.INotifyPropertyChanged
+    {
+        private ObservableCollection<CommandConsoleEntry>? _entries = [new(CommandConsoleEntryKind.Info, "Hi")];
+        public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+        public ObservableCollection<CommandConsoleEntry>? Entries => _entries;
+
+        public void SetEntries(ObservableCollection<CommandConsoleEntry>? next)
+        {
+            _entries = next;
+            PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(Entries)));
+        }
+    }
+
+    private sealed class DummyPresentationSource : PresentationSource
+    {
+        protected override System.Windows.Media.CompositionTarget GetCompositionTargetCore() => null!;
+        public override System.Windows.Media.Visual RootVisual { get; set; } = null!;
+        public override bool IsDisposed => false;
     }
 }

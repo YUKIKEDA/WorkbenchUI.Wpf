@@ -10,8 +10,6 @@
     <BooleanToVisibilityConverter x:Key="Wb.Model3DPreview.BoolToVisibility" />
 
     <Style x:Key="Wb.Model3DPreview.ToolButton" TargetType="{x:Type Button}">
-        <Setter Property="Focusable" Value="False" />
-        <Setter Property="IsTabStop" Value="False" />
         <Setter Property="MinHeight" Value="22" />
         <Setter Property="Padding" Value="7,2" />
         <Setter Property="Margin" Value="0,0,2,0" />

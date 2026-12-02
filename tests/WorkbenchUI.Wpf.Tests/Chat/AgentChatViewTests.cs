@@ -1,6 +1,9 @@
+using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Data;
+using System.Windows.Threading;
 using WorkbenchUI.Wpf.Controls;
 using WorkbenchUI.Wpf.Theming;
 
@@ -87,11 +90,41 @@ public class AgentChatViewTests
                 Assert.IsType<TextBox>(view.Template.FindName("PART_InputTextBox", view));
                 Assert.IsAssignableFrom<ButtonBase>(view.Template.FindName("PART_SendButton", view));
                 Assert.IsAssignableFrom<ButtonBase>(view.Template.FindName("PART_CancelButton", view));
+
+                // Streaming delta and Messages null via Binding preserve Binding & scroll safely.
+                var streaming = new AgentChatMessage(AgentChatRole.Assistant, string.Empty) { IsStreaming = true };
+                view.Messages!.Add(streaming);
+                streaming.AppendDelta("Token chunk");
+                view.Dispatcher.Invoke(() => { }, DispatcherPriority.Loaded);
+                Assert.True(view.HasMessages);
+
+                var host = new MessagesHost();
+                view.DataContext = host;
+                view.SetBinding(AgentChatView.MessagesProperty, new Binding(nameof(MessagesHost.Messages)) { Mode = BindingMode.OneWay });
+                Assert.True(view.HasMessages);
+
+                host.SetMessages(null);
+                Assert.NotNull(BindingOperations.GetBinding(view, AgentChatView.MessagesProperty));
+                Assert.Null(view.Messages);
+                Assert.False(view.HasMessages);
             }
             finally
             {
                 Application.Current.Resources.MergedDictionaries.Remove(theme);
             }
         });
+    }
+
+    private sealed class MessagesHost : System.ComponentModel.INotifyPropertyChanged
+    {
+        private ObservableCollection<AgentChatMessage>? _messages = [new(AgentChatRole.User, "Hello")];
+        public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+        public ObservableCollection<AgentChatMessage>? Messages => _messages;
+
+        public void SetMessages(ObservableCollection<AgentChatMessage>? next)
+        {
+            _messages = next;
+            PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(Messages)));
+        }
     }
 }

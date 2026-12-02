@@ -109,7 +109,7 @@ public class Model3DPreview : Control
 
     /// <summary>Identifies the <see cref="SurfaceBrush"/> dependency property.</summary>
     public static readonly DependencyProperty SurfaceBrushProperty = DependencyProperty.Register(
-        nameof(SurfaceBrush), typeof(Brush), typeof(Model3DPreview), new PropertyMetadata(null, OnContentChanged));
+        nameof(SurfaceBrush), typeof(Brush), typeof(Model3DPreview), new PropertyMetadata(null, OnSurfaceBrushChanged));
 
     /// <summary>Gets or sets the diffuse surface brush applied when rendering <see cref="Mesh"/>.</summary>
     public Brush? SurfaceBrush
@@ -120,7 +120,7 @@ public class Model3DPreview : Control
 
     /// <summary>Identifies the <see cref="Yaw"/> dependency property.</summary>
     public static readonly DependencyProperty YawProperty = DependencyProperty.Register(
-        nameof(Yaw), typeof(double), typeof(Model3DPreview), new PropertyMetadata(45.0, OnCameraPropertyChanged));
+        nameof(Yaw), typeof(double), typeof(Model3DPreview), new PropertyMetadata(45.0, OnCameraPropertyChanged, CoerceYaw));
 
     /// <summary>Gets or sets the camera horizontal azimuth angle in degrees.</summary>
     public double Yaw
@@ -245,9 +245,12 @@ public class Model3DPreview : Control
             _viewportHost.MouseDown -= OnViewportMouseDown;
             _viewportHost.MouseMove -= OnViewportMouseMove;
             _viewportHost.MouseUp -= OnViewportMouseUp;
+            _viewportHost.LostMouseCapture -= OnViewportLostMouseCapture;
             _viewportHost.MouseWheel -= OnViewportMouseWheel;
         }
 
+        _isDragging = false;
+        _isPanning = false;
         DetachButton(_isoButton, OnIsoClick);
         DetachButton(_frontButton, OnFrontClick);
         DetachButton(_topButton, OnTopClick);
@@ -271,6 +274,7 @@ public class Model3DPreview : Control
             _viewportHost.MouseDown += OnViewportMouseDown;
             _viewportHost.MouseMove += OnViewportMouseMove;
             _viewportHost.MouseUp += OnViewportMouseUp;
+            _viewportHost.LostMouseCapture += OnViewportLostMouseCapture;
             _viewportHost.MouseWheel += OnViewportMouseWheel;
         }
 
@@ -287,9 +291,10 @@ public class Model3DPreview : Control
     #region Public methods
 
     /// <summary>Centers <see cref="Target"/> on the model bounding box and adjusts <see cref="Distance"/> to frame it.</summary>
-    public void FitToView()
+    public void FitToView() => FitToView(ResolveActiveModel());
+
+    private void FitToView(Model3D? active)
     {
-        var active = ResolveActiveModel();
         if (active is null)
         {
             SetCurrentValue(TargetProperty, new Point3D(0, 0, 0));
@@ -310,6 +315,11 @@ public class Model3DPreview : Control
             bounds.Y + bounds.SizeY * 0.5,
             bounds.Z + bounds.SizeZ * 0.5);
         var radius = Math.Sqrt(bounds.SizeX * bounds.SizeX + bounds.SizeY * bounds.SizeY + bounds.SizeZ * bounds.SizeZ) * 0.5;
+        if (!double.IsFinite(radius))
+        {
+            return;
+        }
+
         var fovRad = (_camera?.FieldOfView ?? 45.0) * Math.PI / 180.0;
         var distance = Math.Max(0.25, radius / Math.Sin(fovRad * 0.5) * 1.15);
 
@@ -345,11 +355,23 @@ public class Model3DPreview : Control
 
     #endregion
 
-    private static object CoercePitch(DependencyObject d, object baseValue) =>
-        Math.Clamp((double)baseValue, -89.0, 89.0);
+    private static object CoerceYaw(DependencyObject d, object baseValue)
+    {
+        var val = (double)baseValue;
+        return double.IsFinite(val) ? val : 45.0;
+    }
 
-    private static object CoerceDistance(DependencyObject d, object baseValue) =>
-        Math.Max(0.05, (double)baseValue);
+    private static object CoercePitch(DependencyObject d, object baseValue)
+    {
+        var val = (double)baseValue;
+        return double.IsFinite(val) ? Math.Clamp(val, -89.0, 89.0) : 30.0;
+    }
+
+    private static object CoerceDistance(DependencyObject d, object baseValue)
+    {
+        var val = (double)baseValue;
+        return double.IsFinite(val) ? Math.Max(0.05, val) : 5.0;
+    }
 
     private static void OnContentChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
@@ -357,8 +379,11 @@ public class Model3DPreview : Control
         preview.RebuildVisuals(fitCamera: preview.AutoFitOnModelChanged);
     }
 
+    private static void OnSurfaceBrushChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
+        ((Model3DPreview)d).RebuildVisuals(fitCamera: false);
+
     private static void OnGridChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
-        ((Model3DPreview)d).RebuildGridVisual();
+        ((Model3DPreview)d).RebuildGridVisual(((Model3DPreview)d).ResolveActiveModel());
 
     private static void OnCameraPropertyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
         ((Model3DPreview)d).UpdateCameraTransform();
@@ -399,11 +424,11 @@ public class Model3DPreview : Control
             _modelVisual.Content = active;
         }
 
-        RebuildGridVisual();
+        RebuildGridVisual(active);
 
         if (fitCamera && active is not null)
         {
-            FitToView();
+            FitToView(active);
         }
         else
         {
@@ -411,7 +436,7 @@ public class Model3DPreview : Control
         }
     }
 
-    private void RebuildGridVisual()
+    private void RebuildGridVisual(Model3D? active)
     {
         if (_gridVisual is null)
         {
@@ -424,7 +449,7 @@ public class Model3DPreview : Control
             return;
         }
 
-        var bounds = ResolveActiveModel()?.Bounds ?? Rect3D.Empty;
+        var bounds = active?.Bounds ?? Rect3D.Empty;
         var y = bounds.IsEmpty ? 0.0 : bounds.Y - 0.002;
         var cx = bounds.IsEmpty ? 0.0 : bounds.X + bounds.SizeX * 0.5;
         var cz = bounds.IsEmpty ? 0.0 : bounds.Z + bounds.SizeZ * 0.5;
@@ -468,8 +493,8 @@ public class Model3DPreview : Control
             return;
         }
 
-        var yawRad = Yaw * Math.PI / 180.0;
-        var pitchRad = Math.Clamp(Pitch, -89.0, 89.0) * Math.PI / 180.0;
+        var yawRad = (double.IsFinite(Yaw) ? Yaw : 45.0) * Math.PI / 180.0;
+        var pitchRad = Math.Clamp(double.IsFinite(Pitch) ? Pitch : 30.0, -89.0, 89.0) * Math.PI / 180.0;
         var cosPitch = Math.Cos(pitchRad);
 
         var offsetDir = new Vector3D(
@@ -477,7 +502,9 @@ public class Model3DPreview : Control
             Math.Sin(pitchRad),
             cosPitch * Math.Sin(yawRad));
 
-        var dist = Math.Max(0.05, Distance);
+        var dist = double.IsFinite(Distance) ? Math.Max(0.05, Distance) : 5.0;
+        _camera.NearPlaneDistance = Math.Clamp(dist * 0.01, 0.001, 0.125);
+        _camera.FarPlaneDistance = Math.Max(1000.0, dist * 100.0);
         _camera.Position = Target + offsetDir * dist;
         _camera.LookDirection = -offsetDir;
         _camera.UpDirection = new Vector3D(0, 1, 0);
@@ -529,7 +556,7 @@ public class Model3DPreview : Control
         }
 
         var shift = (Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift;
-        if (e.ChangedButton == MouseButton.Right || (e.ChangedButton == MouseButton.Middle && shift))
+        if (e.ChangedButton == MouseButton.Right || (shift && e.ChangedButton is MouseButton.Left or MouseButton.Middle))
         {
             _isPanning = true;
             _isDragging = true;
@@ -600,6 +627,12 @@ public class Model3DPreview : Control
             _viewportHost.ReleaseMouseCapture();
             e.Handled = true;
         }
+    }
+
+    private void OnViewportLostMouseCapture(object sender, MouseEventArgs e)
+    {
+        _isDragging = false;
+        _isPanning = false;
     }
 
     private void OnViewportMouseWheel(object sender, MouseWheelEventArgs e)

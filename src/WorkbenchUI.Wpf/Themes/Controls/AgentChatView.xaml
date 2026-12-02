@@ -262,6 +262,7 @@
                                                          MinHeight="44"
                                                          MaxHeight="120"
                                                          VerticalScrollBarVisibility="Auto"
+                                                         VerticalContentAlignment="Top"
                                                          Background="Transparent"
                                                          BorderThickness="0"
                                                          Padding="2"

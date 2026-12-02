@@ -37,7 +37,7 @@ public static class Model3DLoader
     {
         ArgumentNullException.ThrowIfNull(stream);
 
-        var vertices = new List<Point3D>();
+        var vertices = new List<Point3D?>();
         var positions = new Point3DCollection();
         var indices = new Int32Collection();
 
@@ -45,8 +45,9 @@ public static class Model3DLoader
         string? line;
         while ((line = reader.ReadLine()) is not null)
         {
-            var trimmed = line.Trim();
-            if (trimmed.Length == 0 || trimmed[0] == '#')
+            var commentIndex = line.IndexOf('#');
+            var trimmed = (commentIndex >= 0 ? line[..commentIndex] : line).Trim();
+            if (trimmed.Length == 0)
             {
                 continue;
             }
@@ -59,7 +60,10 @@ public static class Model3DLoader
                     double.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out var y) &&
                     double.TryParse(parts[3], NumberStyles.Float, CultureInfo.InvariantCulture, out var z))
                 {
-                    vertices.Add(new Point3D(x, y, z));
+                    // Preserve OBJ 1-based vertex indexing even if an individual vertex contains NaN/Infinity.
+                    vertices.Add(double.IsFinite(x) && double.IsFinite(y) && double.IsFinite(z)
+                        ? new Point3D(x, y, z)
+                        : null);
                 }
             }
             else if (trimmed.StartsWith("f ", StringComparison.Ordinal) || trimmed.StartsWith("f\t", StringComparison.Ordinal))
@@ -71,6 +75,7 @@ public static class Model3DLoader
                 }
 
                 var faceIndices = new List<int>(parts.Length - 1);
+                var hasInvalidVertex = false;
                 for (var i = 1; i < parts.Length; i++)
                 {
                     var token = parts[i];
@@ -84,11 +89,17 @@ public static class Model3DLoader
                     var resolved = rawIdx > 0 ? rawIdx - 1 : vertices.Count + rawIdx;
                     if (resolved >= 0 && resolved < vertices.Count)
                     {
+                        if (vertices[resolved] is null)
+                        {
+                            hasInvalidVertex = true;
+                            break;
+                        }
+
                         faceIndices.Add(resolved);
                     }
                 }
 
-                if (faceIndices.Count < 3)
+                if (hasInvalidVertex || faceIndices.Count < 3)
                 {
                     continue;
                 }
@@ -97,9 +108,9 @@ public static class Model3DLoader
                 for (var i = 1; i < faceIndices.Count - 1; i++)
                 {
                     var baseIndex = positions.Count;
-                    positions.Add(vertices[faceIndices[0]]);
-                    positions.Add(vertices[faceIndices[i]]);
-                    positions.Add(vertices[faceIndices[i + 1]]);
+                    positions.Add(vertices[faceIndices[0]]!.Value);
+                    positions.Add(vertices[faceIndices[i]]!.Value);
+                    positions.Add(vertices[faceIndices[i + 1]]!.Value);
                     indices.Add(baseIndex);
                     indices.Add(baseIndex + 1);
                     indices.Add(baseIndex + 2);
@@ -129,7 +140,8 @@ public static class Model3DLoader
             return ParseBinaryStl(bytes);
         }
 
-        var text = Encoding.UTF8.GetString(bytes);
+        var offset = HasUtf8Bom(bytes) ? 3 : 0;
+        var text = Encoding.UTF8.GetString(bytes, offset, bytes.Length - offset);
         return ParseAsciiStl(text);
     }
 
@@ -208,12 +220,13 @@ public static class Model3DLoader
                 var c = (stack + 1) * stride + (slice + 1);
                 var d = stack * stride + (slice + 1);
 
+                // CCW winding matching outward radial normals in WPF right-handed coordinates.
                 indices.Add(a);
+                indices.Add(c);
                 indices.Add(b);
-                indices.Add(c);
                 indices.Add(a);
-                indices.Add(c);
                 indices.Add(d);
+                indices.Add(c);
             }
         }
 
@@ -264,12 +277,13 @@ public static class Model3DLoader
                 var c = (i + 1) * stride + (j + 1);
                 var d = i * stride + (j + 1);
 
+                // CCW winding matching outward tube normals in WPF right-handed coordinates.
                 indices.Add(a);
+                indices.Add(c);
                 indices.Add(b);
-                indices.Add(c);
                 indices.Add(a);
-                indices.Add(c);
                 indices.Add(d);
+                indices.Add(c);
             }
         }
 
@@ -278,6 +292,9 @@ public static class Model3DLoader
         return mesh;
     }
 
+    private static bool HasUtf8Bom(byte[] bytes) =>
+        bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF;
+
     private static bool IsBinaryStl(byte[] bytes)
     {
         if (bytes.Length < 84)
@@ -285,15 +302,17 @@ public static class Model3DLoader
             return false;
         }
 
+        var headerOffset = HasUtf8Bom(bytes) ? 3 : 0;
+        var probeLen = Math.Min(bytes.Length - headerOffset, 256);
+        var head = Encoding.UTF8.GetString(bytes, headerOffset, probeLen).TrimStart();
+
         var triCount = BitConverter.ToUInt32(bytes, 80);
         var expectedBinarySize = 84L + triCount * 50L;
         if (bytes.Length == expectedBinarySize)
         {
             // Even when a binary header starts with "solid", an exact byte-length match indicates Binary STL
             // unless the payload also contains valid ASCII "facet normal" tokens.
-            var probeLen = Math.Min(bytes.Length, 256);
-            var head = Encoding.ASCII.GetString(bytes, 0, probeLen);
-            if (head.TrimStart().StartsWith("solid", StringComparison.OrdinalIgnoreCase) &&
+            if (head.StartsWith("solid", StringComparison.OrdinalIgnoreCase) &&
                 head.Contains("facet normal", StringComparison.OrdinalIgnoreCase))
             {
                 return false;
@@ -302,15 +321,16 @@ public static class Model3DLoader
             return true;
         }
 
-        var prefix = Encoding.ASCII.GetString(bytes, 0, Math.Min(bytes.Length, 64)).TrimStart();
-        return !prefix.StartsWith("solid", StringComparison.OrdinalIgnoreCase);
+        return !head.StartsWith("solid", StringComparison.OrdinalIgnoreCase);
     }
 
     private static MeshGeometry3D ParseBinaryStl(byte[] bytes)
     {
         if (bytes.Length < 84)
         {
-            return new MeshGeometry3D();
+            var empty = new MeshGeometry3D();
+            empty.Freeze();
+            return empty;
         }
 
         var triCount = (int)Math.Min(BitConverter.ToUInt32(bytes, 80), (uint)((bytes.Length - 84) / 50));
@@ -320,22 +340,34 @@ public static class Model3DLoader
         var offset = 84;
         for (var t = 0; t < triCount; t++)
         {
-            // Skip 12-byte facet normal; let WPF compute clean shading normals or match vertices directly
+            // Skip 12-byte facet normal; let WPF compute clean shading normals
             offset += 12;
-            var baseIndex = positions.Count;
-            for (var v = 0; v < 3; v++)
+
+            var x0 = BitConverter.ToSingle(bytes, offset);
+            var y0 = BitConverter.ToSingle(bytes, offset + 4);
+            var z0 = BitConverter.ToSingle(bytes, offset + 8);
+            var x1 = BitConverter.ToSingle(bytes, offset + 12);
+            var y1 = BitConverter.ToSingle(bytes, offset + 16);
+            var z1 = BitConverter.ToSingle(bytes, offset + 20);
+            var x2 = BitConverter.ToSingle(bytes, offset + 24);
+            var y2 = BitConverter.ToSingle(bytes, offset + 28);
+            var z2 = BitConverter.ToSingle(bytes, offset + 32);
+            offset += 38; // 3 * 12 bytes + 2-byte attribute count
+
+            if (!float.IsFinite(x0) || !float.IsFinite(y0) || !float.IsFinite(z0) ||
+                !float.IsFinite(x1) || !float.IsFinite(y1) || !float.IsFinite(z1) ||
+                !float.IsFinite(x2) || !float.IsFinite(y2) || !float.IsFinite(z2))
             {
-                var x = BitConverter.ToSingle(bytes, offset);
-                var y = BitConverter.ToSingle(bytes, offset + 4);
-                var z = BitConverter.ToSingle(bytes, offset + 8);
-                positions.Add(new Point3D(x, y, z));
-                offset += 12;
+                continue;
             }
 
+            var baseIndex = positions.Count;
+            positions.Add(new Point3D(x0, y0, z0));
+            positions.Add(new Point3D(x1, y1, z1));
+            positions.Add(new Point3D(x2, y2, z2));
             indices.Add(baseIndex);
             indices.Add(baseIndex + 1);
             indices.Add(baseIndex + 2);
-            offset += 2; // attribute byte count
         }
 
         var mesh = new MeshGeometry3D { Positions = positions, TriangleIndices = indices };
@@ -347,12 +379,22 @@ public static class Model3DLoader
     {
         var positions = new Point3DCollection();
         var indices = new Int32Collection();
+        var tri = new Point3D[3];
+        var triVertexCount = 0;
+        var invalidTri = false;
 
         using var reader = new StringReader(text);
         string? line;
         while ((line = reader.ReadLine()) is not null)
         {
             var trimmed = line.Trim();
+            if (trimmed.StartsWith("outer loop", StringComparison.OrdinalIgnoreCase))
+            {
+                triVertexCount = 0;
+                invalidTri = false;
+                continue;
+            }
+
             if (!trimmed.StartsWith("vertex ", StringComparison.OrdinalIgnoreCase) &&
                 !trimmed.StartsWith("vertex\t", StringComparison.OrdinalIgnoreCase))
             {
@@ -365,17 +407,33 @@ public static class Model3DLoader
                 double.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out var y) &&
                 double.TryParse(parts[3], NumberStyles.Float, CultureInfo.InvariantCulture, out var z))
             {
-                positions.Add(new Point3D(x, y, z));
-                indices.Add(positions.Count - 1);
-            }
-        }
+                if (!double.IsFinite(x) || !double.IsFinite(y) || !double.IsFinite(z))
+                {
+                    invalidTri = true;
+                }
+                else if (triVertexCount < 3)
+                {
+                    tri[triVertexCount] = new Point3D(x, y, z);
+                }
 
-        // Only emit complete triangles
-        var validCount = (positions.Count / 3) * 3;
-        while (positions.Count > validCount)
-        {
-            positions.RemoveAt(positions.Count - 1);
-            indices.RemoveAt(indices.Count - 1);
+                triVertexCount++;
+                if (triVertexCount == 3)
+                {
+                    if (!invalidTri)
+                    {
+                        var baseIndex = positions.Count;
+                        positions.Add(tri[0]);
+                        positions.Add(tri[1]);
+                        positions.Add(tri[2]);
+                        indices.Add(baseIndex);
+                        indices.Add(baseIndex + 1);
+                        indices.Add(baseIndex + 2);
+                    }
+
+                    triVertexCount = 0;
+                    invalidTri = false;
+                }
+            }
         }
 
         var mesh = new MeshGeometry3D { Positions = positions, TriangleIndices = indices };

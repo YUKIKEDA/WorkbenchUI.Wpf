@@ -1,10 +1,12 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Threading;
 
 namespace WorkbenchUI.Wpf.Controls;
 
@@ -40,11 +42,13 @@ public class AgentChatView : Control
     private const string PartCancelButton = "PART_CancelButton";
     private const string PartSuggestionButton = "PART_SuggestionButton";
 
+    private readonly HashSet<AgentChatMessage> _subscribedMessages = new(ReferenceEqualityComparer.Instance);
     private ScrollViewer? _scrollViewer;
     private TextBox? _inputTextBox;
     private ButtonBase? _sendButton;
     private ButtonBase? _cancelButton;
-    private ObservableCollection<AgentChatMessage> _messages;
+    private ObservableCollection<AgentChatMessage>? _messages;
+    private bool _scrollPending;
 
     static AgentChatView()
     {
@@ -55,10 +59,7 @@ public class AgentChatView : Control
     /// <summary>Initializes a new instance of the <see cref="AgentChatView"/> class.</summary>
     public AgentChatView()
     {
-        _messages = [];
-        _messages.CollectionChanged += OnMessagesCollectionChanged;
-        SetValue(MessagesProperty, _messages);
-
+        SetCurrentValue(MessagesProperty, new ObservableCollection<AgentChatMessage>());
         AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnTemplateButtonClick));
     }
 
@@ -74,9 +75,9 @@ public class AgentChatView : Control
         new PropertyMetadata(null, OnMessagesPropertyChanged));
 
     /// <summary>Gets or sets the observable list of conversation messages.</summary>
-    public ObservableCollection<AgentChatMessage> Messages
+    public ObservableCollection<AgentChatMessage>? Messages
     {
-        get => (ObservableCollection<AgentChatMessage>)GetValue(MessagesProperty);
+        get => (ObservableCollection<AgentChatMessage>?)GetValue(MessagesProperty);
         set => SetValue(MessagesProperty, value);
     }
 
@@ -297,7 +298,7 @@ public class AgentChatView : Control
 
         if (AutoAppendUserMessage)
         {
-            _messages.Add(new AgentChatMessage(AgentChatRole.User, message));
+            EnsureMessages().Add(new AgentChatMessage(AgentChatRole.User, message));
         }
 
         RaiseEvent(new AgentMessageSubmittedEventArgs(MessageSubmittedEvent, this, message));
@@ -308,7 +309,7 @@ public class AgentChatView : Control
 
         if (AutoScroll)
         {
-            ScrollToBottom();
+            RequestDeferredScroll();
         }
 
         return true;
@@ -332,31 +333,134 @@ public class AgentChatView : Control
 
     #endregion
 
+    private ObservableCollection<AgentChatMessage> EnsureMessages()
+    {
+        if (_messages is null)
+        {
+            SetCurrentValue(MessagesProperty, new ObservableCollection<AgentChatMessage>());
+        }
+
+        return _messages!;
+    }
+
     private static void OnMessagesPropertyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var view = (AgentChatView)d;
         if (e.OldValue is ObservableCollection<AgentChatMessage> oldCol)
         {
-            oldCol.CollectionChanged -= view.OnMessagesCollectionChanged;
+            CollectionChangedEventManager.RemoveHandler(oldCol, view.OnMessagesCollectionChanged);
         }
 
-        view._messages = e.NewValue as ObservableCollection<AgentChatMessage> ?? [];
-        if (!ReferenceEquals(e.NewValue, view._messages))
+        view.DetachAllMessageHandlers();
+
+        view._messages = e.NewValue as ObservableCollection<AgentChatMessage>;
+        if (view._messages is not null)
         {
-            view.SetValue(MessagesProperty, view._messages);
+            CollectionChangedEventManager.AddHandler(view._messages, view.OnMessagesCollectionChanged);
+            foreach (var message in view._messages)
+            {
+                view.AttachMessageHandler(message);
+            }
         }
 
-        view._messages.CollectionChanged += view.OnMessagesCollectionChanged;
-        view.SetValue(HasMessagesPropertyKey, view._messages.Count > 0);
+        view.SetValue(HasMessagesPropertyKey, (view._messages?.Count ?? 0) > 0);
+        if (view.AutoScroll && view._messages is { Count: > 0 })
+        {
+            view.RequestDeferredScroll();
+        }
     }
 
     private void OnMessagesCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
-        SetValue(HasMessagesPropertyKey, _messages.Count > 0);
+        if (e.Action == NotifyCollectionChangedAction.Reset)
+        {
+            DetachAllMessageHandlers();
+            if (_messages is not null)
+            {
+                foreach (var message in _messages)
+                {
+                    AttachMessageHandler(message);
+                }
+            }
+        }
+        else
+        {
+            if (e.OldItems is not null)
+            {
+                foreach (var item in e.OldItems.OfType<AgentChatMessage>())
+                {
+                    DetachMessageHandler(item);
+                }
+            }
+
+            if (e.NewItems is not null)
+            {
+                foreach (var item in e.NewItems.OfType<AgentChatMessage>())
+                {
+                    AttachMessageHandler(item);
+                }
+            }
+        }
+
+        SetValue(HasMessagesPropertyKey, (_messages?.Count ?? 0) > 0);
 
         if (AutoScroll)
         {
-            Dispatcher.BeginInvoke(ScrollToBottom);
+            RequestDeferredScroll();
+        }
+    }
+
+    private void AttachMessageHandler(AgentChatMessage message)
+    {
+        if (_subscribedMessages.Add(message))
+        {
+            PropertyChangedEventManager.AddHandler(message, OnMessagePropertyChanged, string.Empty);
+        }
+    }
+
+    private void DetachMessageHandler(AgentChatMessage message)
+    {
+        if (_subscribedMessages.Remove(message))
+        {
+            PropertyChangedEventManager.RemoveHandler(message, OnMessagePropertyChanged, string.Empty);
+        }
+    }
+
+    private void DetachAllMessageHandlers()
+    {
+        foreach (var message in _subscribedMessages)
+        {
+            PropertyChangedEventManager.RemoveHandler(message, OnMessagePropertyChanged, string.Empty);
+        }
+
+        _subscribedMessages.Clear();
+    }
+
+    private void OnMessagePropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (AutoScroll && e.PropertyName is nameof(AgentChatMessage.Content) or nameof(AgentChatMessage.HasToolCalls))
+        {
+            RequestDeferredScroll();
+        }
+    }
+
+    private void RequestDeferredScroll()
+    {
+        if (_scrollPending)
+        {
+            return;
+        }
+
+        _scrollPending = true;
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, PerformDeferredScroll);
+    }
+
+    private void PerformDeferredScroll()
+    {
+        _scrollPending = false;
+        if (AutoScroll)
+        {
+            ScrollToBottom();
         }
     }
 
@@ -385,11 +489,9 @@ public class AgentChatView : Control
         {
             if (_inputTextBox is not null)
             {
-                var caret = _inputTextBox.CaretIndex;
-                var current = _inputTextBox.Text ?? string.Empty;
-                var inserted = current.Insert(caret, Environment.NewLine);
-                SetCurrentValue(InputTextProperty, inserted);
-                _inputTextBox.CaretIndex = caret + Environment.NewLine.Length;
+                var start = _inputTextBox.SelectionStart;
+                _inputTextBox.SelectedText = Environment.NewLine;
+                _inputTextBox.Select(start + Environment.NewLine.Length, 0);
                 e.Handled = true;
             }
 

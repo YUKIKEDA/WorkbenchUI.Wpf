@@ -19,10 +19,16 @@ public partial class AgentChatViewPage : UserControl
             "Summarize boundary conditions",
         ];
 
-        Unloaded += (_, _) => _replyCts?.Cancel();
+        Unloaded += (_, _) =>
+        {
+            _replyCts?.Cancel();
+            _replyCts?.Dispose();
+            _replyCts = null;
+        };
 
         ChatExample.Xaml = """
-            <wb:AgentChatView Height="440"
+            <wb:AgentChatView x:Name="ChatView"
+                              Height="440"
                               AutoAppendUserMessage="True"
                               MessageSubmitted="ChatView_MessageSubmitted"
                               CancelRequested="ChatView_CancelRequested" />
@@ -41,6 +47,7 @@ public partial class AgentChatViewPage : UserControl
     private async void ChatView_MessageSubmitted(object? sender, AgentMessageSubmittedEventArgs e)
     {
         _replyCts?.Cancel();
+        _replyCts?.Dispose();
         var cts = new CancellationTokenSource();
         _replyCts = cts;
 

@@ -28,8 +28,6 @@
     </DrawingBrush>
 
     <Style x:Key="Wb.ImageViewer.ToolButton" TargetType="{x:Type Button}">
-        <Setter Property="Focusable" Value="False" />
-        <Setter Property="IsTabStop" Value="False" />
         <Setter Property="MinHeight" Value="22" />
         <Setter Property="Padding" Value="6,2" />
         <Setter Property="Margin" Value="0,0,2,0" />
