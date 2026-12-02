@@ -1,0 +1,49 @@
+<UserControl x:Class="WorkbenchUI.Wpf.Gallery.Pages.CommandConsolePage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:wb="https://schemas.workbenchui.dev/wpf"
+             xmlns:controls="clr-namespace:WorkbenchUI.Wpf.Gallery.Controls"
+             mc:Ignorable="d">
+    <ScrollViewer Style="{StaticResource Gallery.PageScrollViewer}">
+        <StackPanel MaxWidth="980" HorizontalAlignment="Left">
+
+            <controls:GalleryPageHeader
+                Category="Interactive &amp; Preview"
+                Title="CommandConsole"
+                Description="Interactive engineering REPL / scripting console with Up/Down command history, Tab autocomplete, Ctrl+L clear, and severity-colored output."
+                PackageName="WorkbenchUI.Wpf"
+                NamespaceName="WorkbenchUI.Wpf.Controls" />
+
+            <controls:ControlExample x:Name="ReplExample"
+                                     HeaderText="Interactive Engineering Console"
+                                     Description="Try typing 'help', 'mesh size=0.5', 'solve', 'status', or 'clear'. Press Up/Down for command history and Tab to autocomplete.">
+                <wb:CommandConsole x:Name="Console"
+                                   Height="320"
+                                   Prompt="cae> "
+                                   CommandSubmitted="Console_CommandSubmitted" />
+
+                <controls:ControlExample.Options>
+                    <StackPanel>
+                        <wb:ToggleSwitch Content="ShowTimestamps"
+                                         IsChecked="{Binding ElementName=Console, Path=ShowTimestamps, Mode=TwoWay}" />
+                        <wb:ToggleSwitch Content="EchoCommands"
+                                         Margin="0,10,0,0"
+                                         IsChecked="{Binding ElementName=Console, Path=EchoCommands, Mode=TwoWay}" />
+                        <Button Content="Run Sample Solve"
+                                Margin="0,14,0,0"
+                                HorizontalAlignment="Left"
+                                Click="RunSample_Click" />
+                        <Button Content="Clear Console"
+                                Style="{DynamicResource Wb.Button.Subtle}"
+                                Margin="0,8,0,0"
+                                HorizontalAlignment="Left"
+                                Click="Clear_Click" />
+                    </StackPanel>
+                </controls:ControlExample.Options>
+            </controls:ControlExample>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

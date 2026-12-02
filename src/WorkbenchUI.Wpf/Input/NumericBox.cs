@@ -375,7 +375,7 @@ public class NumericBox : Control
     /// <summary>Adjusts the value by <see cref="Increment"/> * <paramref name="direction"/> in display units.</summary>
     private void Spin(int direction)
     {
-        if (IsReadOnly)
+        if (IsReadOnly || Minimum > Maximum)
         {
             return;
         }
@@ -392,6 +392,12 @@ public class NumericBox : Control
         SetCurrentValue(ValueProperty, newBase);
         UpdateDisplayText();
         _textBox?.SelectAll();
+    }
+
+    internal void RefreshDisplayText()
+    {
+        UpdateDisplayText();
+        ClearError();
     }
 
     private void UpdateDisplayText()

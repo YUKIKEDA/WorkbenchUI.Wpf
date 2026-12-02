@@ -1,0 +1,181 @@
+<!--
+    Default style for ImageViewer.
+    Provides top zoom/rotation toolbar, checkerboard transparency backdrop, and clipped transform canvas.
+-->
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:wb="clr-namespace:WorkbenchUI.Wpf.Controls">
+
+    <BooleanToVisibilityConverter x:Key="Wb.ImageViewer.BoolToVisibility" />
+
+    <DrawingBrush x:Key="Wb.ImageViewer.CheckerboardBrush"
+                  TileMode="Tile"
+                  Viewport="0,0,16,16"
+                  ViewportUnits="Absolute">
+        <DrawingBrush.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="#14808080">
+                    <GeometryDrawing.Geometry>
+                        <GeometryGroup>
+                            <RectangleGeometry Rect="0,0,8,8" />
+                            <RectangleGeometry Rect="8,8,8,8" />
+                        </GeometryGroup>
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingBrush.Drawing>
+    </DrawingBrush>
+
+    <Style x:Key="Wb.ImageViewer.ToolButton" TargetType="{x:Type Button}">
+        <Setter Property="MinHeight" Value="22" />
+        <Setter Property="Padding" Value="6,2" />
+        <Setter Property="Margin" Value="0,0,2,0" />
+        <Setter Property="Foreground" Value="{DynamicResource Wb.Brush.Text.Primary}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Button}">
+                    <Border x:Name="Root"
+                            Background="Transparent"
+                            CornerRadius="{DynamicResource Wb.CornerRadius}"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource Wb.Brush.State.Hover}" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource Wb.Brush.State.Pressed}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="{x:Type wb:ImageViewer}">
+        <Setter Property="Background" Value="{DynamicResource Wb.Brush.Surface.Window}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Wb.Brush.Border.Default}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{DynamicResource Wb.Brush.Text.Primary}" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type wb:ImageViewer}">
+                    <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{DynamicResource Wb.CornerRadius}">
+                        <DockPanel>
+                            <!-- Toolbar -->
+                            <Border x:Name="ToolbarRow"
+                                    DockPanel.Dock="Top"
+                                    Background="{DynamicResource Wb.Brush.Surface.Panel}"
+                                    BorderBrush="{DynamicResource Wb.Brush.Border.Default}"
+                                    BorderThickness="0,0,0,1"
+                                    Padding="6,4"
+                                    Visibility="{TemplateBinding ShowToolbar, Converter={StaticResource Wb.ImageViewer.BoolToVisibility}}">
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Right"
+                                                Orientation="Horizontal"
+                                                VerticalAlignment="Center">
+                                        <TextBlock FontFamily="{DynamicResource Wb.FontFamily.Monospace}"
+                                                   FontSize="{DynamicResource Wb.FontSize.S}"
+                                                   Foreground="{DynamicResource Wb.Brush.Text.Secondary}"
+                                                   VerticalAlignment="Center"
+                                                   Visibility="{TemplateBinding HasImage, Converter={StaticResource Wb.ImageViewer.BoolToVisibility}}">
+                                            <Run Text="{Binding ImageWidth, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}" /><Run Text="×" /><Run Text="{Binding ImageHeight, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}" /><Run Text=" px  |  " /><Run Text="{Binding Zoom, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay, StringFormat='{}{0:P0}'}" />
+                                        </TextBlock>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button x:Name="PART_ZoomOutButton"
+                                                Style="{StaticResource Wb.ImageViewer.ToolButton}"
+                                                ToolTip="Zoom Out">
+                                            <wb:WorkbenchIcon Icon="{x:Static wb:WorkbenchIcons.ZoomOut}" Size="14" />
+                                        </Button>
+                                        <Button x:Name="PART_ZoomInButton"
+                                                Style="{StaticResource Wb.ImageViewer.ToolButton}"
+                                                ToolTip="Zoom In">
+                                            <wb:WorkbenchIcon Icon="{x:Static wb:WorkbenchIcons.ZoomIn}" Size="14" />
+                                        </Button>
+                                        <Button x:Name="PART_FitButton"
+                                                Style="{StaticResource Wb.ImageViewer.ToolButton}"
+                                                ToolTip="Fit to View (Double-click)">
+                                            <wb:WorkbenchIcon Icon="{x:Static wb:WorkbenchIcons.ZoomToFit}" Size="14" />
+                                        </Button>
+                                        <Button x:Name="PART_ResetZoomButton"
+                                                Style="{StaticResource Wb.ImageViewer.ToolButton}"
+                                                Content="100%"
+                                                FontSize="{DynamicResource Wb.FontSize.S}"
+                                                ToolTip="Reset Zoom (100%)" />
+                                        <Border Width="1"
+                                                Background="{DynamicResource Wb.Brush.Border.Default}"
+                                                Margin="4,2,6,2" />
+                                        <Button x:Name="PART_RotateLeftButton"
+                                                Style="{StaticResource Wb.ImageViewer.ToolButton}"
+                                                ToolTip="Rotate Counter-Clockwise 90°">
+                                            <wb:WorkbenchIcon Icon="{x:Static wb:WorkbenchIcons.RotateLeft}" Size="14" />
+                                        </Button>
+                                        <Button x:Name="PART_RotateRightButton"
+                                                Style="{StaticResource Wb.ImageViewer.ToolButton}"
+                                                ToolTip="Rotate Clockwise 90°">
+                                            <wb:WorkbenchIcon Icon="{x:Static wb:WorkbenchIcons.RotateRight}" Size="14" />
+                                        </Button>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+
+                            <!-- Viewport Canvas -->
+                            <Grid x:Name="PART_Viewport" ClipToBounds="True" Background="Transparent">
+                                <Border x:Name="CheckerBackdrop"
+                                        Background="{StaticResource Wb.ImageViewer.CheckerboardBrush}"
+                                        Visibility="{TemplateBinding ShowCheckerboard, Converter={StaticResource Wb.ImageViewer.BoolToVisibility}}" />
+
+                                <Border HorizontalAlignment="Left"
+                                        VerticalAlignment="Top"
+                                        Visibility="{TemplateBinding HasImage, Converter={StaticResource Wb.ImageViewer.BoolToVisibility}}">
+                                    <Border.RenderTransform>
+                                        <TransformGroup>
+                                            <ScaleTransform ScaleX="{Binding Zoom, RelativeSource={RelativeSource TemplatedParent}}"
+                                                            ScaleY="{Binding Zoom, RelativeSource={RelativeSource TemplatedParent}}" />
+                                            <TranslateTransform X="{Binding OffsetX, RelativeSource={RelativeSource TemplatedParent}}"
+                                                                Y="{Binding OffsetY, RelativeSource={RelativeSource TemplatedParent}}" />
+                                        </TransformGroup>
+                                    </Border.RenderTransform>
+                                    <Image Source="{TemplateBinding Source}"
+                                           Stretch="None"
+                                           RenderTransformOrigin="0.5,0.5">
+                                        <Image.RenderTransform>
+                                            <RotateTransform Angle="{Binding RotationAngle, RelativeSource={RelativeSource TemplatedParent}}" />
+                                        </Image.RenderTransform>
+                                    </Image>
+                                </Border>
+
+                                <!-- Empty state -->
+                                <StackPanel x:Name="EmptyPanel"
+                                            VerticalAlignment="Center"
+                                            HorizontalAlignment="Center">
+                                    <wb:WorkbenchIcon Icon="{x:Static wb:WorkbenchIcons.Image}"
+                                                      Size="28"
+                                                      Margin="0,0,0,8"
+                                                      Foreground="{DynamicResource Wb.Brush.Text.Disabled}" />
+                                    <TextBlock Text="{TemplateBinding EmptyText}"
+                                               Foreground="{DynamicResource Wb.Brush.Text.Secondary}"
+                                               HorizontalAlignment="Center" />
+                                </StackPanel>
+                            </Grid>
+                        </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="HasImage" Value="True">
+                            <Setter TargetName="EmptyPanel" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+</ResourceDictionary>

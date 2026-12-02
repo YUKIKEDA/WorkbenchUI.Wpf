@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Windows.Media;
 using WorkbenchUI.Wpf.Controls;
 
@@ -7,9 +8,9 @@ namespace WorkbenchUI.Wpf.Tests.Media;
 public class WorkbenchIconsTests
 {
     [Fact]
-    public void Names_ContainsAtLeast60Icons()
+    public void Names_ContainsAtLeast100Icons()
     {
-        Assert.True(WorkbenchIcons.Names.Count >= 60,
+        Assert.True(WorkbenchIcons.Names.Count >= 100,
             $"Icon count is lower than expected: {WorkbenchIcons.Names.Count}");
     }
 
@@ -76,6 +77,22 @@ public class WorkbenchIconsTests
             Assert.True(dictionary.Contains($"Wb.Icon.{name}"), $"Wb.Icon.{name} was not found");
             Assert.IsAssignableFrom<Geometry>(dictionary[$"Wb.Icon.{name}"]);
             Assert.Same(dictionary[$"Wb.Icon.{name}"], secondDictionary[$"Wb.Icon.{name}"]);
+        }
+    }
+
+    [Fact]
+    public void StaticProperties_MatchPathDataNames()
+    {
+        var propertyNames = typeof(WorkbenchIcons)
+            .GetProperties(BindingFlags.Public | BindingFlags.Static)
+            .Where(p => p.PropertyType == typeof(Geometry))
+            .Select(p => p.Name)
+            .ToHashSet(StringComparer.Ordinal);
+
+        Assert.Equal(WorkbenchIcons.Names.Count, propertyNames.Count);
+        foreach (var name in WorkbenchIcons.Names)
+        {
+            Assert.Contains(name, propertyNames);
         }
     }
 }

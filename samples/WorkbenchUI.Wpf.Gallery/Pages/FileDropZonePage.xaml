@@ -1,0 +1,77 @@
+<UserControl x:Class="WorkbenchUI.Wpf.Gallery.Pages.FileDropZonePage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:wb="https://schemas.workbenchui.dev/wpf"
+             xmlns:controls="clr-namespace:WorkbenchUI.Wpf.Gallery.Controls"
+             mc:Ignorable="d">
+    <ScrollViewer Style="{StaticResource Gallery.PageScrollViewer}">
+        <StackPanel MaxWidth="980" HorizontalAlignment="Left">
+
+            <controls:GalleryPageHeader
+                Category="Engineering Inputs"
+                Title="FileDropZone"
+                Description="Drag-and-drop and click-to-browse file or folder zone with SingleFile, MultipleFiles, Folder, and Any modes plus extension filtering."
+                PackageName="WorkbenchUI.Wpf"
+                NamespaceName="WorkbenchUI.Wpf.Controls" />
+
+            <!-- Card 1: MultipleFiles & Extension Filter -->
+            <controls:ControlExample x:Name="MultiFileExample"
+                                     HeaderText="Mesh &amp; CAD Drop Zone (MultipleFiles)"
+                                     Description="Drop .msh / .inp / .step files from Explorer, click Browse..., or add simulated paths from the options panel.">
+                <StackPanel MaxWidth="540" HorizontalAlignment="Left">
+                    <wb:FileDropZone x:Name="MeshDropZone"
+                                     Mode="MultipleFiles"
+                                     AcceptExtensions=".msh;.inp;.step"
+                                     Title="Drop solver meshes or STEP models here"
+                                     Subtitle="Accepted extensions: .msh, .inp, .step"
+                                     FilesDropped="MeshDropZone_FilesDropped" />
+                    <TextBlock x:Name="DropStatusText"
+                               Style="{StaticResource Gallery.HintText}"
+                               Margin="0,8,0,0"
+                               Text="No drop event yet." />
+                </StackPanel>
+
+                <controls:ControlExample.Options>
+                    <StackPanel>
+                        <Button Content="Simulate Drop (Sample Files)"
+                                Style="{DynamicResource Wb.Button.Accent}"
+                                HorizontalAlignment="Left"
+                                Margin="0,0,0,8"
+                                Click="SimulateDrop_Click" />
+                        <wb:ToggleSwitch Content="IsReadOnly"
+                                         Margin="0,6,0,0"
+                                         IsChecked="{Binding ElementName=MeshDropZone, Path=IsReadOnly, Mode=TwoWay}" />
+                    </StackPanel>
+                </controls:ControlExample.Options>
+            </controls:ControlExample>
+
+            <!-- Card 2: SingleFile & Folder Modes -->
+            <controls:ControlExample x:Name="ModesExample"
+                                     HeaderText="SingleFile &amp; Folder Modes (BrowseRequested Hook)"
+                                     Description="Use Mode=SingleFile or Mode=Folder cleanly, or handle BrowseRequested to connect a project vault dialog.">
+                <Grid MaxWidth="620" HorizontalAlignment="Left">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <wb:FileDropZone x:Name="SingleZone"
+                                     Grid.Column="0"
+                                     Mode="SingleFile"
+                                     AcceptExtensions=".json,.yaml"
+                                     Title="Config File (SingleFile)"
+                                     Subtitle=".json or .yaml" />
+                    <wb:FileDropZone x:Name="FolderZone"
+                                     Grid.Column="2"
+                                     Mode="Folder"
+                                     Title="Output Folder"
+                                     Subtitle="Custom BrowseRequested stub"
+                                     BrowseRequested="FolderZone_BrowseRequested" />
+                </Grid>
+            </controls:ControlExample>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

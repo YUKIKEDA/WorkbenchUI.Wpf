@@ -61,12 +61,12 @@
                             <Border Background="{DynamicResource Wb.Brush.Surface.Window}"
                                     BorderBrush="{DynamicResource Wb.Brush.Border.Default}"
                                     BorderThickness="1" CornerRadius="3" Padding="10,4" Margin="0,0,8,6">
-                                <TextBlock Text="30+ Controls" FontSize="{DynamicResource Wb.FontSize.S}" />
+                                <TextBlock Text="40+ Controls" FontSize="{DynamicResource Wb.FontSize.S}" />
                             </Border>
                             <Border Background="{DynamicResource Wb.Brush.Surface.Window}"
                                     BorderBrush="{DynamicResource Wb.Brush.Border.Default}"
                                     BorderThickness="1" CornerRadius="3" Padding="10,4" Margin="0,0,8,6">
-                                <TextBlock x:Name="IconStatText" Text="67 Built-in Icons" FontSize="{DynamicResource Wb.FontSize.S}" />
+                                <TextBlock x:Name="IconStatText" Text="103 Built-in Icons" FontSize="{DynamicResource Wb.FontSize.S}" />
                             </Border>
                             <Border Background="{DynamicResource Wb.Brush.Surface.Window}"
                                     BorderBrush="{DynamicResource Wb.Brush.Border.Default}"

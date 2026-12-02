@@ -1,0 +1,53 @@
+<UserControl x:Class="WorkbenchUI.Wpf.Gallery.Pages.Model3DPreviewPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:wb="https://schemas.workbenchui.dev/wpf"
+             xmlns:controls="clr-namespace:WorkbenchUI.Wpf.Gallery.Controls"
+             mc:Ignorable="d">
+    <ScrollViewer Style="{StaticResource Gallery.PageScrollViewer}">
+        <StackPanel MaxWidth="980" HorizontalAlignment="Left">
+
+            <controls:GalleryPageHeader
+                Category="Interactive &amp; Preview"
+                Title="Model3DPreview"
+                Description="Zero-dependency pure WPF Viewport3D object previewer with orbit/pan/zoom navigation, camera presets, auto-fit framing, and built-in OBJ / STL loader."
+                PackageName="WorkbenchUI.Wpf"
+                NamespaceName="WorkbenchUI.Wpf.Controls" />
+
+            <controls:ControlExample x:Name="PreviewExample"
+                                     HeaderText="Interactive 3D Mesh Preview"
+                                     Description="Drag to orbit, right-drag (or Shift+drag) to pan, scroll wheel to zoom, and double-click to fit. Uses zero third-party packages.">
+                <wb:Model3DPreview x:Name="Preview"
+                                   Height="400" />
+
+                <controls:ControlExample.Options>
+                    <StackPanel>
+                        <TextBlock Text="Shape / Sample" Style="{StaticResource Gallery.OptionLabel}" Margin="0,0,0,4" />
+                        <ComboBox x:Name="ShapeCombo" SelectedIndex="0" SelectionChanged="ShapeCombo_SelectionChanged">
+                            <ComboBoxItem Content="Torus (Primitive)" />
+                            <ComboBoxItem Content="Sphere (Primitive)" />
+                            <ComboBoxItem Content="Box (Primitive)" />
+                            <ComboBoxItem Content="Tetrahedron (OBJ)" />
+                            <ComboBoxItem Content="(None / Empty)" />
+                        </ComboBox>
+
+                        <wb:ToggleSwitch Content="ShowGrid"
+                                         Margin="0,12,0,0"
+                                         IsChecked="{Binding ElementName=Preview, Path=ShowGrid, Mode=TwoWay}" />
+                        <wb:ToggleSwitch Content="ShowToolbar"
+                                         Margin="0,10,0,0"
+                                         IsChecked="{Binding ElementName=Preview, Path=ShowToolbar, Mode=TwoWay}" />
+
+                        <Button Content="Reset Camera"
+                                Margin="0,14,0,0"
+                                HorizontalAlignment="Left"
+                                Click="ResetView_Click" />
+                    </StackPanel>
+                </controls:ControlExample.Options>
+            </controls:ControlExample>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
