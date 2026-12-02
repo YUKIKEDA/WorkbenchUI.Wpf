@@ -34,10 +34,6 @@ public partial class NumericRangeBoxPage : UserControl
             """;
     }
 
-    private void StressRange_RangeChanged(object sender, RoutedEventArgs e)
-    {
-    }
-
     private void Swap_Click(object sender, RoutedEventArgs e) => StressRange.Swap();
 
     private void Invert_Click(object sender, RoutedEventArgs e)

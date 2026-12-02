@@ -3,6 +3,8 @@ using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Media3D;
 
 namespace WorkbenchUI.Wpf.Controls;
 
@@ -29,12 +31,18 @@ public class EditableTextBox : Control
     private ButtonBase? _commitButton;
     private ButtonBase? _cancelButton;
     private FrameworkElement? _displayArea;
-    private string _originalText = string.Empty;
+    private string? _originalText;
 
     static EditableTextBox()
     {
         DefaultStyleKeyProperty.OverrideMetadata(
             typeof(EditableTextBox), new FrameworkPropertyMetadata(typeof(EditableTextBox)));
+    }
+
+    /// <summary>Initializes a new instance of the <see cref="EditableTextBox"/> class.</summary>
+    public EditableTextBox()
+    {
+        IsEnabledChanged += OnIsEnabledChanged;
     }
 
     /// <inheritdoc />
@@ -234,14 +242,19 @@ public class EditableTextBox : Control
         {
             _displayArea.MouseLeftButtonDown += OnDisplayMouseLeftButtonDown;
         }
+
+        if (IsEditing)
+        {
+            SyncTextBoxForEdit(focusTextBox: true);
+        }
     }
 
     #region Public methods
 
-    /// <summary>Enters edit mode unless <see cref="IsReadOnly"/> is <see langword="true"/>.</summary>
+    /// <summary>Enters edit mode unless <see cref="IsReadOnly"/> is <see langword="true"/> or the control is disabled.</summary>
     public void BeginEdit()
     {
-        if (IsReadOnly || IsEditing)
+        if (IsReadOnly || !IsEnabled || IsEditing)
         {
             return;
         }
@@ -262,12 +275,12 @@ public class EditableTextBox : Control
             SetCurrentValue(TextProperty, _textBox.Text);
         }
 
-        _originalText = Text ?? string.Empty;
+        _originalText = Text;
         SetCurrentValue(IsEditingProperty, false);
         RaiseEvent(new RoutedEventArgs(TextCommittedEvent, this));
     }
 
-    /// <summary>Discards unsaved edits, restores the original text, and exits edit mode.</summary>
+    /// <summary>Discards unsaved edits, restores the original text (including <see langword="null"/>), and exits edit mode.</summary>
     public void CancelEdit()
     {
         if (!IsEditing)
@@ -275,10 +288,14 @@ public class EditableTextBox : Control
             return;
         }
 
-        SetCurrentValue(TextProperty, _originalText);
+        if (!Equals(Text, _originalText))
+        {
+            SetCurrentValue(TextProperty, _originalText);
+        }
+
         if (_textBox is not null)
         {
-            _textBox.Text = _originalText;
+            _textBox.Text = _originalText ?? string.Empty;
         }
 
         SetCurrentValue(IsEditingProperty, false);
@@ -290,7 +307,7 @@ public class EditableTextBox : Control
     private static object CoerceIsEditing(DependencyObject d, object baseValue)
     {
         var box = (EditableTextBox)d;
-        return box.IsReadOnly ? false : baseValue;
+        return box.IsReadOnly || !box.IsEnabled ? false : baseValue;
     }
 
     private static void OnIsReadOnlyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -302,25 +319,45 @@ public class EditableTextBox : Control
         }
     }
 
+    private void OnIsEnabledChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (!(bool)e.NewValue && IsEditing)
+        {
+            CancelEdit();
+        }
+    }
+
     private static void OnIsEditingChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var box = (EditableTextBox)d;
         if ((bool)e.NewValue)
         {
-            box._originalText = box.Text ?? string.Empty;
-            if (box._textBox is not null)
-            {
-                box._textBox.Text = box._originalText;
-                box.Dispatcher.BeginInvoke(() =>
-                {
-                    if (box.IsEditing && box._textBox is not null)
-                    {
-                        box._textBox.Focus();
-                        box._textBox.SelectAll();
-                    }
-                });
-            }
+            box.SyncTextBoxForEdit(focusTextBox: true);
         }
+    }
+
+    private void SyncTextBoxForEdit(bool focusTextBox)
+    {
+        _originalText = Text;
+        if (_textBox is null)
+        {
+            return;
+        }
+
+        _textBox.Text = _originalText ?? string.Empty;
+        if (!focusTextBox)
+        {
+            return;
+        }
+
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (IsEditing && _textBox is not null)
+            {
+                _textBox.Focus();
+                _textBox.SelectAll();
+            }
+        });
     }
 
     private void OnEditButtonClick(object sender, RoutedEventArgs e) => BeginEdit();
@@ -331,7 +368,7 @@ public class EditableTextBox : Control
 
     private void OnDisplayMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (AllowDoubleClickToEdit && !IsReadOnly && e.ClickCount == 2)
+        if (AllowDoubleClickToEdit && !IsReadOnly && IsEnabled && e.ClickCount == 2)
         {
             BeginEdit();
             e.Handled = true;
@@ -359,8 +396,14 @@ public class EditableTextBox : Control
             return;
         }
 
-        // Ignore focus moving to commit/cancel buttons inside the same EditableTextBox template.
-        if (e.NewFocus is DependencyObject target && IsDescendantOf(target, this))
+        if (_textBox?.ContextMenu is { IsOpen: true })
+        {
+            return;
+        }
+
+        // Ignore focus moving into internal template buttons or an open context menu.
+        if (e.NewFocus is DependencyObject target &&
+            (IsDescendantOf(target, this) || IsInsideMenu(target)))
         {
             return;
         }
@@ -368,9 +411,22 @@ public class EditableTextBox : Control
         CommitEdit();
     }
 
+    private static bool IsInsideMenu(DependencyObject element)
+    {
+        for (var current = element; current is not null; current = GetParent(current))
+        {
+            if (current is System.Windows.Controls.ContextMenu or MenuItem)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static bool IsDescendantOf(DependencyObject element, DependencyObject ancestor)
     {
-        for (var current = element; current is not null; current = System.Windows.Media.VisualTreeHelper.GetParent(current))
+        for (var current = element; current is not null; current = GetParent(current))
         {
             if (ReferenceEquals(current, ancestor))
             {
@@ -380,4 +436,9 @@ public class EditableTextBox : Control
 
         return false;
     }
+
+    private static DependencyObject? GetParent(DependencyObject current) =>
+        current is Visual or Visual3D
+            ? VisualTreeHelper.GetParent(current) ?? LogicalTreeHelper.GetParent(current)
+            : LogicalTreeHelper.GetParent(current);
 }
