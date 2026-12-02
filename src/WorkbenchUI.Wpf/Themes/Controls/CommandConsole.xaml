@@ -80,7 +80,7 @@
         <Setter Property="BorderBrush" Value="{DynamicResource Wb.Brush.Border.Default}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="FontFamily" Value="{DynamicResource Wb.FontFamily.Monospace}" />
-        <Setter Property="FontSize" Value="{DynamicResource Wb.FontSize.S}" />
+        <Setter Property="FontSize" Value="{DynamicResource Wb.FontSize.M}" />
         <Setter Property="IsTabStop" Value="False" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
         <Setter Property="Template">
@@ -105,8 +105,8 @@
                                                Margin="0,0,4,0" />
                                     <Button x:Name="PART_SubmitButton"
                                             DockPanel.Dock="Right"
-                                            Width="24"
-                                            Height="22"
+                                            Width="26"
+                                            Height="24"
                                             Margin="6,0,0,0"
                                             Style="{DynamicResource Wb.Button.Subtle}"
                                             ToolTip="Execute (Enter)">
@@ -117,7 +117,7 @@
                                         <TextBox x:Name="PART_InputTextBox"
                                                  Background="Transparent"
                                                  BorderThickness="0"
-                                                 MinHeight="20"
+                                                 MinHeight="22"
                                                  Padding="2,1"
                                                  Foreground="{TemplateBinding Foreground}"
                                                  FontFamily="{TemplateBinding FontFamily}"

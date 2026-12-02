@@ -56,9 +56,10 @@ public class NavigationViewTests
 
                 MeasureAndLayout(nav);
 
+                var expectedMuted = Assert.IsType<SolidColorBrush>(theme["Wb.Brush.Text.Muted"]);
                 var expectedSecondary = Assert.IsType<SolidColorBrush>(theme["Wb.Brush.Text.Secondary"]);
                 var itemForeground = Assert.IsType<SolidColorBrush>(item.Foreground);
-                Assert.Equal(expectedSecondary.Color, itemForeground.Color);
+                Assert.Equal(expectedMuted.Color, itemForeground.Color);
 
                 var toggleButton = Assert.IsAssignableFrom<Button>(nav.Template.FindName("PART_PaneToggleButton", nav));
                 var toggleForeground = Assert.IsType<SolidColorBrush>(toggleButton.Foreground);

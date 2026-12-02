@@ -69,6 +69,7 @@
 
     <!-- Text -->
     <SolidColorBrush x:Key="Wb.Brush.Text.Primary" Color="{StaticResource Wb.Color.Text.Primary}" />
+    <SolidColorBrush x:Key="Wb.Brush.Text.Muted" Color="{StaticResource Wb.Color.Text.Muted}" />
     <SolidColorBrush x:Key="Wb.Brush.Text.Secondary" Color="{StaticResource Wb.Color.Text.Secondary}" />
     <SolidColorBrush x:Key="Wb.Brush.Text.Disabled" Color="{StaticResource Wb.Color.Text.Disabled}" />
     <SolidColorBrush x:Key="Wb.Brush.Text.OnAccent" Color="{StaticResource Wb.Color.Text.OnAccent}" />

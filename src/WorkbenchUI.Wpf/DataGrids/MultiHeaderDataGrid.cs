@@ -230,7 +230,7 @@ public class MultiHeaderDataGrid : Control
     /// <summary>Identifies the <see cref="MinRowHeight"/> dependency property.</summary>
     public static readonly DependencyProperty MinRowHeightProperty = DependencyProperty.Register(
         nameof(MinRowHeight), typeof(double), typeof(MultiHeaderDataGrid),
-        new PropertyMetadata(24.0, null, CoerceMinRowHeight));
+        new PropertyMetadata(26.0, null, CoerceMinRowHeight));
 
     private static object CoerceMinRowHeight(DependencyObject d, object baseValue) =>
         baseValue is double v && double.IsFinite(v) && v >= 0 ? v : 0.0;
@@ -245,7 +245,7 @@ public class MultiHeaderDataGrid : Control
     /// <summary>Identifies the <see cref="HeaderRowMinHeight"/> dependency property.</summary>
     public static readonly DependencyProperty HeaderRowMinHeightProperty = DependencyProperty.Register(
         nameof(HeaderRowMinHeight), typeof(double), typeof(MultiHeaderDataGrid),
-        new PropertyMetadata(26.0, OnStructureAffectingPropertyChanged));
+        new PropertyMetadata(28.0, OnStructureAffectingPropertyChanged));
 
     /// <summary>Gets or sets the minimum height of each header tier row.</summary>
     public double HeaderRowMinHeight

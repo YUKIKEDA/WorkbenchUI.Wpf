@@ -69,7 +69,7 @@ This document records the architectural, naming, packaging, and API decisions ma
 
 - **Status**: Accepted
 - **Decision**:
-  - Maintain a **custom lookless theme system** independent of WPF's built-in Fluent `ThemeMode`, preserving high-density sizing (`ControlHeight` 24px, 4px spacing grid, 2px corner radius) and neutral-gray surfaces.
+  - Maintain a **custom lookless theme system** independent of WPF's built-in Fluent `ThemeMode`, preserving high-density sizing (`ControlHeight` 26px, 12/13/15px typography scale, 4px spacing grid, 2px corner radius) and neutral-gray surfaces.
   - Use a **two-layer semantic token model**:
     1. Semantic `Wb.Color.*` primitives (consumed by non-WPF-brush renderers such as `WorkbenchChartTheme` and `WorkbenchDockTheme`).
     2. Semantic `Wb.Brush.*` resources referencing the color layer.

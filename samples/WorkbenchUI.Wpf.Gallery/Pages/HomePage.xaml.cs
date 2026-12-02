@@ -59,10 +59,10 @@ public partial class HomePage : UserControl
             var title = new TextBlock
             {
                 Text = category.Title,
-                FontSize = 14,
                 FontWeight = FontWeights.SemiBold,
                 VerticalAlignment = VerticalAlignment.Center,
             };
+            title.SetResourceReference(TextBlock.FontSizeProperty, "Wb.FontSize.L");
 
             var countBadge = new Border
             {
@@ -74,7 +74,7 @@ public partial class HomePage : UserControl
                 Child = new TextBlock
                 {
                     Text = pages.Count.ToString(),
-                    FontSize = 10,
+                    FontSize = 11,
                 },
             };
             countBadge.SetResourceReference(Border.BackgroundProperty, "Wb.Brush.Surface.Panel");
@@ -152,7 +152,7 @@ public partial class HomePage : UserControl
                 Child = new TextBlock
                 {
                     Text = page.Badge,
-                    FontSize = 10,
+                    FontSize = 11,
                     FontWeight = FontWeights.SemiBold,
                 },
             };
@@ -168,17 +168,17 @@ public partial class HomePage : UserControl
             Text = page.Summary,
             TextWrapping = TextWrapping.Wrap,
             TextTrimming = TextTrimming.CharacterEllipsis,
-            MaxHeight = 36,
+            MaxHeight = 40,
             Margin = new Thickness(0, 8, 0, 8),
         };
         summary.SetResourceReference(TextBlock.FontSizeProperty, "Wb.FontSize.S");
-        summary.SetResourceReference(TextBlock.ForegroundProperty, "Wb.Brush.Text.Secondary");
+        summary.SetResourceReference(TextBlock.ForegroundProperty, "Wb.Brush.Text.Muted");
 
         // Bottom: Package label
         var packageText = new TextBlock
         {
             Text = page.PackageName,
-            FontSize = 10,
+            FontSize = 11,
         };
         packageText.SetResourceReference(TextBlock.FontFamilyProperty, "Wb.FontFamily.Monospace");
         packageText.SetResourceReference(TextBlock.ForegroundProperty, "Wb.Brush.Text.Disabled");
@@ -193,7 +193,7 @@ public partial class HomePage : UserControl
         var button = new Button
         {
             Width = 248,
-            MinHeight = 106,
+            MinHeight = 112,
             Margin = new Thickness(0, 0, 10, 10),
             Content = root,
         };

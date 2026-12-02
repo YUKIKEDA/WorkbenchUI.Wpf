@@ -19,6 +19,7 @@ public partial class TokensPage : UserControl
         ]),
         ("Text", [
             "Wb.Brush.Text.Primary",
+            "Wb.Brush.Text.Muted",
             "Wb.Brush.Text.Secondary",
             "Wb.Brush.Text.Disabled",
             "Wb.Brush.Text.OnAccent",

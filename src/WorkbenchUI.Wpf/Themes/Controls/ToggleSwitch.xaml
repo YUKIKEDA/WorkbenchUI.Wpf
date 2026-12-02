@@ -1,6 +1,6 @@
 <!--
     Default style for ToggleSwitch.
-    32x16 track sized to fit the compact UI standard (ControlHeight 24px).
+    32x16 track sized to fit the compact UI standard (ControlHeight 26px).
     Label is rendered from Content on the right.
 -->
 <ResourceDictionary

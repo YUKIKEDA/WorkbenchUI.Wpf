@@ -50,11 +50,11 @@
 
     <Style TargetType="{x:Type DataGridColumnHeader}">
         <Setter Property="Background" Value="{DynamicResource Wb.Brush.Surface.Panel}" />
-        <Setter Property="Foreground" Value="{DynamicResource Wb.Brush.Text.Secondary}" />
+        <Setter Property="Foreground" Value="{DynamicResource Wb.Brush.Text.Muted}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Wb.Brush.Border.Default}" />
         <Setter Property="BorderThickness" Value="0,0,1,1" />
         <Setter Property="Padding" Value="8,4" />
-        <Setter Property="MinHeight" Value="26" />
+        <Setter Property="MinHeight" Value="28" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
         <Setter Property="Template">
@@ -461,7 +461,7 @@
         <Setter Property="AlternatingRowBackground" Value="{DynamicResource Wb.Brush.Surface.Alternate}" />
         <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource Wb.Brush.Border.Default}" />
         <Setter Property="VerticalGridLinesBrush" Value="{DynamicResource Wb.Brush.Border.Default}" />
-        <Setter Property="MinRowHeight" Value="24" />
+        <Setter Property="MinRowHeight" Value="26" />
         <Setter Property="RowHeaderWidth" Value="18" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
