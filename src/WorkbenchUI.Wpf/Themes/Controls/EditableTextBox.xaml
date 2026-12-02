@@ -8,8 +8,6 @@
     xmlns:wb="clr-namespace:WorkbenchUI.Wpf.Controls">
 
     <Style x:Key="Wb.EditableTextBox.ActionButton" TargetType="{x:Type Button}">
-        <Setter Property="Focusable" Value="False" />
-        <Setter Property="IsTabStop" Value="False" />
         <Setter Property="Width" Value="24" />
         <Setter Property="Height" Value="22" />
         <Setter Property="Foreground" Value="{DynamicResource Wb.Brush.Text.Secondary}" />
@@ -103,8 +101,7 @@
                                          MinHeight="0"
                                          Padding="{TemplateBinding Padding}"
                                          Foreground="{TemplateBinding Foreground}"
-                                         VerticalContentAlignment="Center"
-                                         Text="{Binding Text, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                         VerticalContentAlignment="Center" />
                             </DockPanel>
                         </Grid>
                     </Border>

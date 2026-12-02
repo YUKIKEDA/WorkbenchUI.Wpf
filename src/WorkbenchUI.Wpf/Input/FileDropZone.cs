@@ -5,6 +5,9 @@ using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Media3D;
 using Microsoft.Win32;
 
 namespace WorkbenchUI.Wpf.Controls;
@@ -44,18 +47,23 @@ public sealed class FilesDroppedEventArgs : RoutedEventArgs
 /// Uses built-in <c>Microsoft.Win32</c> dialogs by default to stay dependency-free;
 /// handle <see cref="BrowseRequested"/> with <c>e.Handled = true</c> to substitute a custom picker.
 /// </summary>
+[TemplatePart(Name = PartDropArea, Type = typeof(FrameworkElement))]
 [TemplatePart(Name = PartBrowseButton, Type = typeof(ButtonBase))]
 [TemplatePart(Name = PartClearButton, Type = typeof(ButtonBase))]
 public class FileDropZone : Control
 {
+    private const string PartDropArea = "PART_DropArea";
     private const string PartBrowseButton = "PART_BrowseButton";
     private const string PartClearButton = "PART_ClearButton";
     private const string PartRemoveItemButton = "PART_RemoveItemButton";
 
+    private FrameworkElement? _dropArea;
     private ButtonBase? _browseButton;
     private ButtonBase? _clearButton;
-    private ObservableCollection<string> _selectedPaths;
+    private ObservableCollection<string>? _selectedPaths;
     private bool _syncingSelection;
+    private IDataObject? _cachedDragData;
+    private bool _cachedDragValid;
 
     static FileDropZone()
     {
@@ -66,10 +74,7 @@ public class FileDropZone : Control
     /// <summary>Initializes a new instance of the <see cref="FileDropZone"/> class.</summary>
     public FileDropZone()
     {
-        _selectedPaths = [];
-        _selectedPaths.CollectionChanged += OnSelectedPathsCollectionChanged;
-        SetValue(SelectedPathsProperty, _selectedPaths);
-
+        SetCurrentValue(SelectedPathsProperty, new ObservableCollection<string>());
         AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnTemplateButtonClick));
     }
 
@@ -77,11 +82,13 @@ public class FileDropZone : Control
     protected override AutomationPeer OnCreateAutomationPeer() =>
         new FrameworkElementAutomationPeer(this);
 
+    private bool IsReplaceMode => Mode == FileDropMode.SingleFile || MaxFiles == 1;
+
     #region Dependency properties
 
     /// <summary>Identifies the <see cref="Mode"/> dependency property.</summary>
     public static readonly DependencyProperty ModeProperty = DependencyProperty.Register(
-        nameof(Mode), typeof(FileDropMode), typeof(FileDropZone), new PropertyMetadata(FileDropMode.SingleFile));
+        nameof(Mode), typeof(FileDropMode), typeof(FileDropZone), new PropertyMetadata(FileDropMode.SingleFile, OnFilterRuleChanged));
 
     /// <summary>Gets or sets whether a single file, multiple files, folders, or any path is accepted.</summary>
     public FileDropMode Mode
@@ -92,7 +99,7 @@ public class FileDropZone : Control
 
     /// <summary>Identifies the <see cref="AcceptExtensions"/> dependency property.</summary>
     public static readonly DependencyProperty AcceptExtensionsProperty = DependencyProperty.Register(
-        nameof(AcceptExtensions), typeof(string), typeof(FileDropZone), new PropertyMetadata(null));
+        nameof(AcceptExtensions), typeof(string), typeof(FileDropZone), new PropertyMetadata(null, OnFilterRuleChanged));
 
     /// <summary>
     /// Gets or sets accepted file extensions as a comma- or semicolon-separated list
@@ -110,9 +117,9 @@ public class FileDropZone : Control
         new PropertyMetadata(null, OnSelectedPathsPropertyChanged));
 
     /// <summary>Gets or sets the collection of selected file or folder paths.</summary>
-    public ObservableCollection<string> SelectedPaths
+    public ObservableCollection<string>? SelectedPaths
     {
-        get => (ObservableCollection<string>)GetValue(SelectedPathsProperty);
+        get => (ObservableCollection<string>?)GetValue(SelectedPathsProperty);
         set => SetValue(SelectedPathsProperty, value);
     }
 
@@ -130,7 +137,7 @@ public class FileDropZone : Control
 
     /// <summary>Identifies the <see cref="MaxFiles"/> dependency property.</summary>
     public static readonly DependencyProperty MaxFilesProperty = DependencyProperty.Register(
-        nameof(MaxFiles), typeof(int), typeof(FileDropZone), new PropertyMetadata(0));
+        nameof(MaxFiles), typeof(int), typeof(FileDropZone), new PropertyMetadata(0, OnFilterRuleChanged));
 
     /// <summary>Gets or sets the maximum number of retained paths, or <c>0</c> for unlimited.</summary>
     public int MaxFiles
@@ -241,6 +248,11 @@ public class FileDropZone : Control
     /// <inheritdoc />
     public override void OnApplyTemplate()
     {
+        if (_dropArea is not null)
+        {
+            _dropArea.MouseLeftButtonUp -= OnDropAreaMouseLeftButtonUp;
+        }
+
         if (_browseButton is not null)
         {
             _browseButton.Click -= OnBrowseButtonClick;
@@ -251,10 +263,18 @@ public class FileDropZone : Control
             _clearButton.Click -= OnClearButtonClick;
         }
 
+        ClearDragState();
+
         base.OnApplyTemplate();
 
+        _dropArea = GetTemplateChild(PartDropArea) as FrameworkElement;
         _browseButton = GetTemplateChild(PartBrowseButton) as ButtonBase;
         _clearButton = GetTemplateChild(PartClearButton) as ButtonBase;
+
+        if (_dropArea is not null)
+        {
+            _dropArea.MouseLeftButtonUp += OnDropAreaMouseLeftButtonUp;
+        }
 
         if (_browseButton is not null)
         {
@@ -306,7 +326,7 @@ public class FileDropZone : Control
 
         var fileDialog = new OpenFileDialog
         {
-            Multiselect = Mode != FileDropMode.SingleFile,
+            Multiselect = !IsReplaceMode,
             Filter = BuildDialogFilter(AcceptExtensions),
         };
         if (DialogTitle is { } fileTitle)
@@ -341,7 +361,7 @@ public class FileDropZone : Control
     /// <summary>Removes a single path from <see cref="SelectedPaths"/>.</summary>
     public bool RemovePath(string path)
     {
-        if (IsReadOnly || string.IsNullOrEmpty(path))
+        if (IsReadOnly || string.IsNullOrEmpty(path) || _selectedPaths is null)
         {
             return false;
         }
@@ -352,7 +372,7 @@ public class FileDropZone : Control
     /// <summary>Clears all selected paths.</summary>
     public void Clear()
     {
-        if (IsReadOnly || _selectedPaths.Count == 0)
+        if (IsReadOnly || _selectedPaths is null || _selectedPaths.Count == 0)
         {
             return;
         }
@@ -409,7 +429,7 @@ public class FileDropZone : Control
 
             results.Add(raw);
 
-            if (Mode == FileDropMode.SingleFile)
+            if (IsReplaceMode)
             {
                 break;
             }
@@ -445,6 +465,15 @@ public class FileDropZone : Control
     protected override void OnDragLeave(DragEventArgs e)
     {
         base.OnDragLeave(e);
+
+        // Suppress leave events triggered solely when moving between nested visual children inside the control.
+        var pos = e.GetPosition(this);
+        if (ActualWidth > 0 && ActualHeight > 0 &&
+            pos.X > 0 && pos.Y > 0 && pos.X < ActualWidth && pos.Y < ActualHeight)
+        {
+            return;
+        }
+
         ClearDragState();
     }
 
@@ -475,6 +504,9 @@ public class FileDropZone : Control
 
     #endregion
 
+    private static void OnFilterRuleChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
+        ((FileDropZone)d)._cachedDragData = null;
+
     private void UpdateDragState(DragEventArgs e)
     {
         if (IsReadOnly || !IsEnabled)
@@ -486,9 +518,17 @@ public class FileDropZone : Control
             return;
         }
 
-        var dropped = ExtractDroppedPaths(e.Data);
-        var accepted = FilterPaths(dropped);
-        var isValid = accepted.Count > 0;
+        bool isValid;
+        if (ReferenceEquals(e.Data, _cachedDragData))
+        {
+            isValid = _cachedDragValid;
+        }
+        else
+        {
+            isValid = CanAcceptDroppedData(e.Data);
+            _cachedDragData = e.Data;
+            _cachedDragValid = isValid;
+        }
 
         e.Effects = isValid ? DragDropEffects.Copy : DragDropEffects.None;
         SetValue(IsDragOverPropertyKey, isValid);
@@ -496,8 +536,38 @@ public class FileDropZone : Control
         e.Handled = true;
     }
 
+    private bool CanAcceptDroppedData(IDataObject? data)
+    {
+        var dropped = ExtractDroppedPaths(data);
+        var accepted = FilterPaths(dropped);
+        if (accepted.Count == 0)
+        {
+            return false;
+        }
+
+        if (IsReplaceMode)
+        {
+            return true;
+        }
+
+        if (MaxFiles > 0 && (_selectedPaths?.Count ?? 0) >= MaxFiles)
+        {
+            return false;
+        }
+
+        if (_selectedPaths is null || _selectedPaths.Count == 0)
+        {
+            return true;
+        }
+
+        var existing = new HashSet<string>(_selectedPaths, StringComparer.OrdinalIgnoreCase);
+        return accepted.Any(existing.Add);
+    }
+
     private void ClearDragState()
     {
+        _cachedDragData = null;
+        _cachedDragValid = false;
         SetValue(IsDragOverPropertyKey, false);
         SetValue(IsDragInvalidPropertyKey, false);
     }
@@ -512,31 +582,42 @@ public class FileDropZone : Control
         return data.GetData(DataFormats.FileDrop) as string[] ?? [];
     }
 
+    private ObservableCollection<string> EnsureSelectedPaths()
+    {
+        if (_selectedPaths is null)
+        {
+            SetCurrentValue(SelectedPathsProperty, new ObservableCollection<string>());
+        }
+
+        return _selectedPaths!;
+    }
+
     private void ApplyAcceptedPaths(IReadOnlyList<string> accepted)
     {
+        var target = EnsureSelectedPaths();
         var added = new List<string>();
         _syncingSelection = true;
         try
         {
-            if (Mode == FileDropMode.SingleFile)
+            if (IsReplaceMode)
             {
-                _selectedPaths.Clear();
-                _selectedPaths.Add(accepted[0]);
+                target.Clear();
+                target.Add(accepted[0]);
                 added.Add(accepted[0]);
             }
             else
             {
-                var existing = new HashSet<string>(_selectedPaths, StringComparer.OrdinalIgnoreCase);
+                var existing = new HashSet<string>(target, StringComparer.OrdinalIgnoreCase);
                 foreach (var path in accepted)
                 {
-                    if (MaxFiles > 0 && _selectedPaths.Count >= MaxFiles)
+                    if (MaxFiles > 0 && target.Count >= MaxFiles)
                     {
                         break;
                     }
 
                     if (existing.Add(path))
                     {
-                        _selectedPaths.Add(path);
+                        target.Add(path);
                         added.Add(path);
                     }
                 }
@@ -547,6 +628,7 @@ public class FileDropZone : Control
             _syncingSelection = false;
         }
 
+        _cachedDragData = null;
         SyncDerivedSelectionProperties();
 
         if (added.Count > 0)
@@ -560,21 +642,22 @@ public class FileDropZone : Control
         var zone = (FileDropZone)d;
         if (e.OldValue is ObservableCollection<string> oldCol)
         {
-            oldCol.CollectionChanged -= zone.OnSelectedPathsCollectionChanged;
+            CollectionChangedEventManager.RemoveHandler(oldCol, zone.OnSelectedPathsCollectionChanged);
         }
 
-        zone._selectedPaths = e.NewValue as ObservableCollection<string> ?? [];
-        if (!ReferenceEquals(e.NewValue, zone._selectedPaths))
+        zone._selectedPaths = e.NewValue as ObservableCollection<string>;
+        if (zone._selectedPaths is not null)
         {
-            zone.SetValue(SelectedPathsProperty, zone._selectedPaths);
+            CollectionChangedEventManager.AddHandler(zone._selectedPaths, zone.OnSelectedPathsCollectionChanged);
         }
 
-        zone._selectedPaths.CollectionChanged += zone.OnSelectedPathsCollectionChanged;
+        zone._cachedDragData = null;
         zone.SyncDerivedSelectionProperties();
     }
 
     private void OnSelectedPathsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
+        _cachedDragData = null;
         if (!_syncingSelection)
         {
             SyncDerivedSelectionProperties();
@@ -595,12 +678,16 @@ public class FileDropZone : Control
         {
             if (string.IsNullOrWhiteSpace(value))
             {
-                zone._selectedPaths.Clear();
+                zone._selectedPaths?.Clear();
             }
-            else if (zone._selectedPaths.Count == 0 || !string.Equals(zone._selectedPaths[0], value, StringComparison.OrdinalIgnoreCase))
+            else
             {
-                zone._selectedPaths.Clear();
-                zone._selectedPaths.Add(value);
+                var target = zone.EnsureSelectedPaths();
+                if (target.Count == 0 || !string.Equals(target[0], value, StringComparison.OrdinalIgnoreCase))
+                {
+                    target.Clear();
+                    target.Add(value);
+                }
             }
         }
         finally
@@ -608,7 +695,7 @@ public class FileDropZone : Control
             zone._syncingSelection = false;
         }
 
-        zone.SetValue(HasSelectionPropertyKey, zone._selectedPaths.Count > 0);
+        zone.SetValue(HasSelectionPropertyKey, (zone._selectedPaths?.Count ?? 0) > 0);
     }
 
     private void SyncDerivedSelectionProperties()
@@ -616,13 +703,52 @@ public class FileDropZone : Control
         _syncingSelection = true;
         try
         {
-            SetCurrentValue(SelectedPathProperty, _selectedPaths.FirstOrDefault());
-            SetValue(HasSelectionPropertyKey, _selectedPaths.Count > 0);
+            SetCurrentValue(SelectedPathProperty, _selectedPaths?.FirstOrDefault());
+            SetValue(HasSelectionPropertyKey, (_selectedPaths?.Count ?? 0) > 0);
         }
         finally
         {
             _syncingSelection = false;
         }
+    }
+
+    private void OnDropAreaMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (IsReadOnly || !IsEnabled)
+        {
+            return;
+        }
+
+        if (e.OriginalSource is DependencyObject source &&
+            (IsDescendantOf(source, _browseButton) || IsDescendantOf(source, _clearButton)))
+        {
+            return;
+        }
+
+        Browse();
+        e.Handled = true;
+    }
+
+    private static bool IsDescendantOf(DependencyObject element, DependencyObject? ancestor)
+    {
+        if (ancestor is null)
+        {
+            return false;
+        }
+
+        for (var current = element; current is not null;)
+        {
+            if (ReferenceEquals(current, ancestor))
+            {
+                return true;
+            }
+
+            current = current is Visual or Visual3D
+                ? VisualTreeHelper.GetParent(current) ?? LogicalTreeHelper.GetParent(current)
+                : LogicalTreeHelper.GetParent(current);
+        }
+
+        return false;
     }
 
     private void OnBrowseButtonClick(object sender, RoutedEventArgs e) => Browse();
@@ -646,14 +772,16 @@ public class FileDropZone : Control
             return result;
         }
 
-        foreach (var token in raw.Split([',', ';', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        foreach (var token in raw.Split([',', ';', '|', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
-            var ext = token.TrimStart('*');
-            if (!ext.StartsWith('.'))
+            var sanitized = token.TrimStart('*');
+            if (sanitized.Length == 0 || sanitized == "." || sanitized == ".*")
             {
-                ext = "." + ext;
+                // Wildcard ("*" / "*.*") disables extension filtering.
+                return [];
             }
 
+            var ext = sanitized.StartsWith('.') ? sanitized : "." + sanitized;
             if (ext.Length > 1)
             {
                 result.Add(ext);

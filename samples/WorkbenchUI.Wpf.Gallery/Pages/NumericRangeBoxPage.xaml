@@ -27,8 +27,7 @@
                                         LowerValue="0"
                                         UpperValue="250"
                                         Unit="MPa"
-                                        Format="G4"
-                                        RangeChanged="StressRange_RangeChanged" />
+                                        Format="G4" />
 
                     <Border Background="{DynamicResource Wb.Brush.Surface.Panel}"
                             BorderBrush="{DynamicResource Wb.Brush.Border.Default}"

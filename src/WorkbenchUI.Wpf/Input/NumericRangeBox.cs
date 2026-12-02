@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
+using System.Windows.Threading;
 
 namespace WorkbenchUI.Wpf.Controls;
 
@@ -18,6 +19,8 @@ public class NumericRangeBox : Control
     private const string PartLowerBox = "PART_LowerBox";
     private const string PartUpperBox = "PART_UpperBox";
 
+    private NumericBox? _lowerBox;
+    private NumericBox? _upperBox;
     private bool _suppressUpdate;
 
     static NumericRangeBox()
@@ -58,7 +61,7 @@ public class NumericRangeBox : Control
 
     /// <summary>Identifies the <see cref="Minimum"/> dependency property.</summary>
     public static readonly DependencyProperty MinimumProperty = DependencyProperty.Register(
-        nameof(Minimum), typeof(double), typeof(NumericRangeBox), new PropertyMetadata(double.NegativeInfinity));
+        nameof(Minimum), typeof(double), typeof(NumericRangeBox), new PropertyMetadata(double.NegativeInfinity, OnRuleChanged));
 
     /// <summary>Gets or sets the shared minimum value (in base units) allowed in either bound.</summary>
     public double Minimum
@@ -69,7 +72,7 @@ public class NumericRangeBox : Control
 
     /// <summary>Identifies the <see cref="Maximum"/> dependency property.</summary>
     public static readonly DependencyProperty MaximumProperty = DependencyProperty.Register(
-        nameof(Maximum), typeof(double), typeof(NumericRangeBox), new PropertyMetadata(double.PositiveInfinity));
+        nameof(Maximum), typeof(double), typeof(NumericRangeBox), new PropertyMetadata(double.PositiveInfinity, OnRuleChanged));
 
     /// <summary>Gets or sets the shared maximum value (in base units) allowed in either bound.</summary>
     public double Maximum
@@ -188,6 +191,66 @@ public class NumericRangeBox : Control
         set => SetValue(AllowEqualProperty, value);
     }
 
+    /// <summary>Identifies the <see cref="InvalidBoundErrorText"/> dependency property.</summary>
+    public static readonly DependencyProperty InvalidBoundErrorTextProperty = DependencyProperty.Register(
+        nameof(InvalidBoundErrorText), typeof(string), typeof(NumericRangeBox),
+        new PropertyMetadata("Range bounds cannot be NaN.", OnRuleChanged));
+
+    /// <summary>Gets or sets the error message used when a bound is <see cref="double.NaN"/>.</summary>
+    public string InvalidBoundErrorText
+    {
+        get => (string)GetValue(InvalidBoundErrorTextProperty);
+        set => SetValue(InvalidBoundErrorTextProperty, value);
+    }
+
+    /// <summary>Identifies the <see cref="InvertedRangeErrorText"/> dependency property.</summary>
+    public static readonly DependencyProperty InvertedRangeErrorTextProperty = DependencyProperty.Register(
+        nameof(InvertedRangeErrorText), typeof(string), typeof(NumericRangeBox),
+        new PropertyMetadata("Lower bound must be less than or equal to upper bound.", OnRuleChanged));
+
+    /// <summary>Gets or sets the error message used when <see cref="LowerValue"/> exceeds <see cref="UpperValue"/>.</summary>
+    public string InvertedRangeErrorText
+    {
+        get => (string)GetValue(InvertedRangeErrorTextProperty);
+        set => SetValue(InvertedRangeErrorTextProperty, value);
+    }
+
+    /// <summary>Identifies the <see cref="EqualRangeErrorText"/> dependency property.</summary>
+    public static readonly DependencyProperty EqualRangeErrorTextProperty = DependencyProperty.Register(
+        nameof(EqualRangeErrorText), typeof(string), typeof(NumericRangeBox),
+        new PropertyMetadata("Lower bound must be strictly less than upper bound.", OnRuleChanged));
+
+    /// <summary>Gets or sets the error message used when equal bounds violate <see cref="AllowEqual"/>.</summary>
+    public string EqualRangeErrorText
+    {
+        get => (string)GetValue(EqualRangeErrorTextProperty);
+        set => SetValue(EqualRangeErrorTextProperty, value);
+    }
+
+    /// <summary>Identifies the <see cref="OutOfRangeErrorText"/> dependency property.</summary>
+    public static readonly DependencyProperty OutOfRangeErrorTextProperty = DependencyProperty.Register(
+        nameof(OutOfRangeErrorText), typeof(string), typeof(NumericRangeBox),
+        new PropertyMetadata("Value is outside the allowed Minimum/Maximum range.", OnRuleChanged));
+
+    /// <summary>Gets or sets the error message used when a bound lies outside [<see cref="Minimum"/>, <see cref="Maximum"/>].</summary>
+    public string OutOfRangeErrorText
+    {
+        get => (string)GetValue(OutOfRangeErrorTextProperty);
+        set => SetValue(OutOfRangeErrorTextProperty, value);
+    }
+
+    /// <summary>Identifies the <see cref="InvalidLimitsErrorText"/> dependency property.</summary>
+    public static readonly DependencyProperty InvalidLimitsErrorTextProperty = DependencyProperty.Register(
+        nameof(InvalidLimitsErrorText), typeof(string), typeof(NumericRangeBox),
+        new PropertyMetadata("Minimum must be less than or equal to Maximum.", OnRuleChanged));
+
+    /// <summary>Gets or sets the error message used when <see cref="Minimum"/> exceeds <see cref="Maximum"/>.</summary>
+    public string InvalidLimitsErrorText
+    {
+        get => (string)GetValue(InvalidLimitsErrorTextProperty);
+        set => SetValue(InvalidLimitsErrorTextProperty, value);
+    }
+
     private static readonly DependencyPropertyKey IsRangeValidPropertyKey = DependencyProperty.RegisterReadOnly(
         nameof(IsRangeValid), typeof(bool), typeof(NumericRangeBox), new PropertyMetadata(true));
 
@@ -223,14 +286,32 @@ public class NumericRangeBox : Control
 
     #endregion
 
+    /// <inheritdoc />
+    public override void OnApplyTemplate()
+    {
+        base.OnApplyTemplate();
+        _lowerBox = GetTemplateChild(PartLowerBox) as NumericBox;
+        _upperBox = GetTemplateChild(PartUpperBox) as NumericBox;
+    }
+
     #region Public methods
 
-    /// <summary>Swaps <see cref="LowerValue"/> and <see cref="UpperValue"/>.</summary>
+    /// <summary>Swaps <see cref="LowerValue"/> and <see cref="UpperValue"/> unless read-only or disallowed by <see cref="AutoOrder"/>.</summary>
     public void Swap()
     {
+        if (IsReadOnly)
+        {
+            return;
+        }
+
         var lower = LowerValue;
         var upper = UpperValue;
         if (lower == upper)
+        {
+            return;
+        }
+
+        if (AutoOrder && lower is { } l && upper is { } u && l <= u)
         {
             return;
         }
@@ -246,14 +327,15 @@ public class NumericRangeBox : Control
             _suppressUpdate = false;
         }
 
+        SyncChildBoxes();
         ReevaluateValidation();
         RaiseEvent(new RoutedEventArgs(RangeChangedEvent, this));
     }
 
-    /// <summary>Clears both <see cref="LowerValue"/> and <see cref="UpperValue"/> to <see langword="null"/>.</summary>
+    /// <summary>Clears both <see cref="LowerValue"/> and <see cref="UpperValue"/> to <see langword="null"/> unless read-only.</summary>
     public void Clear()
     {
-        if (LowerValue is null && UpperValue is null)
+        if (IsReadOnly || (LowerValue is null && UpperValue is null))
         {
             return;
         }
@@ -269,6 +351,7 @@ public class NumericRangeBox : Control
             _suppressUpdate = false;
         }
 
+        SyncChildBoxes();
         ReevaluateValidation();
         RaiseEvent(new RoutedEventArgs(RangeChangedEvent, this));
     }
@@ -293,6 +376,7 @@ public class NumericRangeBox : Control
 
     private void SynchronizeAndNotify(bool raiseEvent)
     {
+        var swapped = false;
         if (AutoOrder && LowerValue is { } lo && UpperValue is { } hi && lo > hi)
         {
             _suppressUpdate = true;
@@ -300,18 +384,38 @@ public class NumericRangeBox : Control
             {
                 SetCurrentValue(LowerValueProperty, hi);
                 SetCurrentValue(UpperValueProperty, lo);
+                swapped = true;
             }
             finally
             {
                 _suppressUpdate = false;
             }
+
+            // Refresh child NumericBoxes cleanly even when one of them currently owns keyboard focus.
+            SyncChildBoxes();
+            Dispatcher.BeginInvoke(DispatcherPriority.DataBind, SyncChildBoxes);
         }
 
         ReevaluateValidation();
 
-        if (raiseEvent)
+        if (raiseEvent || swapped)
         {
             RaiseEvent(new RoutedEventArgs(RangeChangedEvent, this));
+        }
+    }
+
+    private void SyncChildBoxes()
+    {
+        if (_lowerBox is not null)
+        {
+            _lowerBox.Value = LowerValue;
+            _lowerBox.RefreshDisplayText();
+        }
+
+        if (_upperBox is not null)
+        {
+            _upperBox.Value = UpperValue;
+            _upperBox.RefreshDisplayText();
         }
     }
 
@@ -320,26 +424,44 @@ public class NumericRangeBox : Control
         var lo = LowerValue;
         var hi = UpperValue;
 
+        if ((lo is { } l0 && double.IsNaN(l0)) ||
+            (hi is { } h0 && double.IsNaN(h0)) ||
+            double.IsNaN(Minimum) ||
+            double.IsNaN(Maximum))
+        {
+            SetValue(IsRangeValidPropertyKey, false);
+            SetValue(ValidationErrorPropertyKey, InvalidBoundErrorText);
+            return;
+        }
+
+        if (Minimum > Maximum)
+        {
+            SetValue(IsRangeValidPropertyKey, false);
+            SetValue(ValidationErrorPropertyKey, InvalidLimitsErrorText);
+            return;
+        }
+
+        if ((lo is { } lBound && (lBound < Minimum || lBound > Maximum)) ||
+            (hi is { } hBound && (hBound < Minimum || hBound > Maximum)))
+        {
+            SetValue(IsRangeValidPropertyKey, false);
+            SetValue(ValidationErrorPropertyKey, OutOfRangeErrorText);
+            return;
+        }
+
         if (lo is { } l && hi is { } h)
         {
-            if (double.IsNaN(l) || double.IsNaN(h))
-            {
-                SetValue(IsRangeValidPropertyKey, false);
-                SetValue(ValidationErrorPropertyKey, "Range bounds cannot be NaN.");
-                return;
-            }
-
             if (l > h)
             {
                 SetValue(IsRangeValidPropertyKey, false);
-                SetValue(ValidationErrorPropertyKey, "Lower bound must be less than or equal to upper bound.");
+                SetValue(ValidationErrorPropertyKey, InvertedRangeErrorText);
                 return;
             }
 
             if (!AllowEqual && l == h)
             {
                 SetValue(IsRangeValidPropertyKey, false);
-                SetValue(ValidationErrorPropertyKey, "Lower bound must be strictly less than upper bound.");
+                SetValue(ValidationErrorPropertyKey, EqualRangeErrorText);
                 return;
             }
         }

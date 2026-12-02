@@ -1,6 +1,8 @@
+using System.Collections.ObjectModel;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using WorkbenchUI.Wpf.Controls;
 using WorkbenchUI.Wpf.Theming;
 
@@ -89,7 +91,7 @@ public class FileDropZoneTests
                 zone.AddPaths([f1, f2]);
                 Assert.True(zone.HasSelection);
                 Assert.Equal(f1, zone.SelectedPath);
-                Assert.Equal(2, zone.SelectedPaths.Count);
+                Assert.Equal(2, zone.SelectedPaths!.Count);
                 Assert.Equal([f1, f2], eventPaths);
 
                 Assert.True(zone.RemovePath(f1));
@@ -152,5 +154,82 @@ public class FileDropZoneTests
                 Application.Current.Resources.MergedDictionaries.Remove(theme);
             }
         });
+    }
+
+    [Fact]
+    public void SelectedPaths_NullFromBindingDoesNotBreakBinding_AndNoDoubleCollectionChangedSync()
+    {
+        StaTestRunner.Run(() =>
+        {
+            var host = new CollectionHost();
+            var zone = new FileDropZone { DataContext = host };
+            zone.SetBinding(FileDropZone.SelectedPathsProperty, new Binding(nameof(CollectionHost.Paths)) { Mode = BindingMode.OneWay });
+
+            Assert.Same(host.Paths, zone.SelectedPaths);
+            Assert.Equal(@"C:\first.msh", zone.SelectedPath);
+
+            // Setting bound property to null must NOT overwrite the Binding with a local value.
+            host.SetPaths(null);
+            Assert.NotNull(BindingOperations.GetBinding(zone, FileDropZone.SelectedPathsProperty));
+            Assert.Null(zone.SelectedPaths);
+            Assert.Null(zone.SelectedPath);
+            Assert.False(zone.HasSelection);
+
+            var next = new ObservableCollection<string> { @"C:\second.msh" };
+            host.SetPaths(next);
+            Assert.Same(next, zone.SelectedPaths);
+            Assert.Equal(@"C:\second.msh", zone.SelectedPath);
+        });
+    }
+
+    [Fact]
+    public void AcceptExtensionsWildcardAndPipe_AndFolderMaxFilesOne_BehaveSafely()
+    {
+        StaTestRunner.Run(() =>
+        {
+            var wildcardZone = new FileDropZone
+            {
+                Mode = FileDropMode.MultipleFiles,
+                AcceptExtensions = "*.*",
+            };
+            var filtered = wildcardZone.FilterPaths([@"C:\a.step", @"C:\b.txt"], isDirectory: _ => false);
+            Assert.Equal([@"C:\a.step", @"C:\b.txt"], filtered);
+
+            // Pipe character must not corrupt filter or throw; BrowseRequested verifies cleanly.
+            wildcardZone.AcceptExtensions = ".msh|.vtk";
+            Assert.Single(wildcardZone.FilterPaths([@"C:\mesh.msh", @"C:\notes.txt"], isDirectory: _ => false));
+
+            // Folder mode with MaxFiles == 1 replaces selection instead of stalling after 1st folder.
+            var dir1 = Directory.CreateTempSubdirectory("wb_dz1_");
+            var dir2 = Directory.CreateTempSubdirectory("wb_dz2_");
+            try
+            {
+                var folderZone = new FileDropZone { Mode = FileDropMode.Folder, MaxFiles = 1 };
+                folderZone.AddPaths([dir1.FullName]);
+                Assert.Equal([dir1.FullName], folderZone.SelectedPaths);
+
+                folderZone.AddPaths([dir2.FullName]);
+                Assert.Equal([dir2.FullName], folderZone.SelectedPaths);
+            }
+            finally
+            {
+                dir1.Delete(true);
+                dir2.Delete(true);
+            }
+        });
+    }
+
+    private sealed class CollectionHost : System.ComponentModel.INotifyPropertyChanged
+    {
+        private ObservableCollection<string>? _paths = [@"C:\first.msh"];
+        public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+
+        public ObservableCollection<string>? Paths => _paths;
+
+        public void SetPaths(ObservableCollection<string>? next)
+        {
+            _paths = next;
+            PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(Paths)));
+        }
     }
 }
