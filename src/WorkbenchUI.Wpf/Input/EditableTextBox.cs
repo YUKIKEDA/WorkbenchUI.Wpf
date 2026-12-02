@@ -186,7 +186,6 @@ public class EditableTextBox : Control
         if (_textBox is not null)
         {
             _textBox.PreviewKeyDown -= OnTextBoxPreviewKeyDown;
-            _textBox.LostKeyboardFocus -= OnTextBoxLostKeyboardFocus;
         }
 
         if (_editButton is not null)
@@ -220,7 +219,6 @@ public class EditableTextBox : Control
         if (_textBox is not null)
         {
             _textBox.PreviewKeyDown += OnTextBoxPreviewKeyDown;
-            _textBox.LostKeyboardFocus += OnTextBoxLostKeyboardFocus;
         }
 
         if (_editButton is not null)
@@ -389,7 +387,24 @@ public class EditableTextBox : Control
         }
     }
 
-    private void OnTextBoxLostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+    /// <inheritdoc />
+    protected override void OnLostKeyboardFocus(KeyboardFocusChangedEventArgs e)
+    {
+        base.OnLostKeyboardFocus(e);
+        TryCommitOnExternalFocusLoss(e.NewFocus as DependencyObject);
+    }
+
+    /// <inheritdoc />
+    protected override void OnIsKeyboardFocusWithinChanged(DependencyPropertyChangedEventArgs e)
+    {
+        base.OnIsKeyboardFocusWithinChanged(e);
+        if (e.NewValue is false)
+        {
+            TryCommitOnExternalFocusLoss(Keyboard.FocusedElement as DependencyObject);
+        }
+    }
+
+    private void TryCommitOnExternalFocusLoss(DependencyObject? newFocus)
     {
         if (!CommitOnLostFocus || !IsEditing)
         {
@@ -402,8 +417,8 @@ public class EditableTextBox : Control
         }
 
         // Ignore focus moving into internal template buttons or an open context menu.
-        if (e.NewFocus is DependencyObject target &&
-            (IsDescendantOf(target, this) || IsInsideMenu(target)))
+        if (newFocus is not null &&
+            (IsDescendantOf(newFocus, this) || IsInsideContextMenu(newFocus)))
         {
             return;
         }
@@ -411,11 +426,11 @@ public class EditableTextBox : Control
         CommitEdit();
     }
 
-    private static bool IsInsideMenu(DependencyObject element)
+    private static bool IsInsideContextMenu(DependencyObject element)
     {
         for (var current = element; current is not null; current = GetParent(current))
         {
-            if (current is System.Windows.Controls.ContextMenu or MenuItem)
+            if (current is System.Windows.Controls.ContextMenu)
             {
                 return true;
             }

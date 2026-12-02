@@ -219,6 +219,35 @@ public class FileDropZoneTests
         });
     }
 
+    [Fact]
+    public void SelectedPath_WhenSelectedPathsIsNull_AssignsDirectlyWithoutNullBounce()
+    {
+        StaTestRunner.Run(() =>
+        {
+            var zone = new FileDropZone();
+            zone.SetValue(FileDropZone.SelectedPathsProperty, null);
+
+            var observed = new List<string?>();
+            var descriptor = System.ComponentModel.DependencyPropertyDescriptor.FromProperty(
+                FileDropZone.SelectedPathProperty, typeof(FileDropZone));
+            EventHandler handler = (_, _) => observed.Add(zone.SelectedPath);
+            descriptor.AddValueChanged(zone, handler);
+            try
+            {
+                zone.SelectedPath = @"C:\a.txt";
+            }
+            finally
+            {
+                descriptor.RemoveValueChanged(zone, handler);
+            }
+
+            Assert.Equal([@"C:\a.txt"], observed);
+            Assert.Equal(@"C:\a.txt", zone.SelectedPath);
+            Assert.True(zone.HasSelection);
+            Assert.Equal([@"C:\a.txt"], zone.SelectedPaths);
+        });
+    }
+
     private sealed class CollectionHost : System.ComponentModel.INotifyPropertyChanged
     {
         private ObservableCollection<string>? _paths = [@"C:\first.msh"];

@@ -652,7 +652,10 @@ public class FileDropZone : Control
         }
 
         zone._cachedDragData = null;
-        zone.SyncDerivedSelectionProperties();
+        if (!zone._syncingSelection)
+        {
+            zone.SyncDerivedSelectionProperties();
+        }
     }
 
     private void OnSelectedPathsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
